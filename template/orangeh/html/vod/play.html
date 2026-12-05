@@ -22,6 +22,34 @@ if(!empty($next)){
     $next = $next->toArray();
 }
 
+// 多集：目前線路的集數清單（vod_play_url 用 # 分開的每一段）
+$epSid = intval($param['sid']);
+$epNid = intval($param['nid']);
+$epData = [];
+if(!empty($obj['vod_play_list'][$epSid]['urls'])){
+    foreach($obj['vod_play_list'][$epSid]['urls'] as $ep){
+        $epUrl = (string)$ep['url'];
+        if(substr($epUrl,0,6) == 'upload'){
+            $epUrl = MAC_PATH . $epUrl;
+        }
+        $epData[] = [
+            'nid'  => intval($ep['nid']),
+            'name' => (string)$ep['name'],
+            'url'  => $epUrl,
+            'from' => (string)$ep['from'],
+            'link' => mac_url_vod_play($obj,['sid'=>$epSid,'nid'=>$ep['nid']]),
+        ];
+    }
+}
+$epCount = count($epData);
+$epPrevLink = '';
+$epNextLink = '';
+foreach($epData as $ep){
+    if($ep['nid'] == $epNid - 1){ $epPrevLink = $ep['link']; }
+    if($ep['nid'] == $epNid + 1){ $epNextLink = $ep['link']; }
+}
+$epJson = json_encode($epData, JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT);
+
 {/php}
 
 <!DOCTYPE html>
@@ -43,7 +71,17 @@ if(!empty($next)){
                 background-color: #fff;
                 color: #333;
             }
+            /* 多集選集（播放器下方） */
+            .oh-ep-list{ clear: both; margin: 0 -5px 10px; padding: 0; list-style: none;}
+            .oh-ep-list li{ float: left; width: 12.5%; padding: 5px;}
+            .oh-ep-list li a{ display: block; padding: 5px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background-color: #000; border: 1px solid var(--oh-line); border-radius: 999px; color: #ddd;}
+            .oh-ep-list li a:hover{ border-color: var(--oh-orange); color: var(--oh-orange-light);}
+            .oh-ep-list li a.active{ background-color: var(--oh-orange); border-color: var(--oh-orange); color: #fff;}
+            @media (max-width: 991px) {
+                .oh-ep-list li { width: 20%;}
+            }
             @media (max-width: 767px) {
+                .oh-ep-list li { width: 25%;}
                 .stui-play__list li {
                     width: 25%;
                 }
@@ -96,6 +134,14 @@ if(!empty($next)){
 
                                             <div class="stui-player__detail">
                                                 <div class="more">
+                                                        {if condition="$epCount gt 1"}
+                                                        <a class="oh-ep-step" data-step="-1" href="{if condition="$epPrevLink"}{$epPrevLink}{else}javascript:;{/if}" {if condition="!$epPrevLink"}style="display:none"{/if}>
+                                                            <i class="iconfont icon-back"></i> 上一集
+                                                        </a>
+                                                        <a class="oh-ep-step" data-step="1" href="{if condition="$epNextLink"}{$epNextLink}{else}javascript:;{/if}" {if condition="!$epNextLink"}style="display:none"{/if}>
+                                                            下一集 <i class="iconfont icon-more"></i>
+                                                        </a>
+                                                        {else}
                                                         {if condition="$prev"}
                                                         <a href="{:mac_url_vod_play($prev)}">
                                                             <i class="iconfont icon-back"></i> 上一片
@@ -107,8 +153,16 @@ if(!empty($next)){
                                                             下一片 <i class="iconfont icon-more"></i>
                                                         </a>
                                                         {/if}
+                                                        {/if}
                                                     <a class="menu-switch" href="javascript:;"><span>关闭菜单</span> <i class="iconfont icon-all"></i></a>
                                                 </div>
+                                                {if condition="$epCount gt 1"}
+                                                <ul class="oh-ep-list clearfix">
+                                                    {volist name="epData" id="ep"}
+                                                    <li><a href="{$ep.link}" data-nid="{$ep.nid}" {if condition="$ep.nid eq $epNid"}class="active"{/if}>{:unicode_encode($ep.name)}</a></li>
+                                                    {/volist}
+                                                </ul>
+                                                {/if}
                                                 <h1 class="title">{:unicode_encode($obj.vod_name)}</h1>
                                                 <div class="data">{:date('Y-m-d', $obj.vod_time_add)} / {:unicode_encode($obj.type.type_name)} / 内详 / {$obj.vod_score}分 / {$obj.vod_hits}次播放&nbsp;&nbsp;<a href="javascript:;" class="open-desc"></a></div>
                                                 <div style="margin-top:5px;">
@@ -239,6 +293,67 @@ if(!empty($next)){
                 }
             </style>
             <script type="text/javascript">$(".MacPlayer").addClass("embed-responsive").css({"padding-bottom": "56.25%", "z-index": "99"}); </script>
+
+            {if condition="$epCount gt 1"}
+            <script type="text/javascript">var oh_ep_list = {php}echo $epJson;{/php}, oh_ep_nid = {$epNid};</script>
+            {literal}
+            <script type="text/javascript">
+                // 多集：點集數或上一集／下一集時直接換播放器片源，不重新整理頁面
+                (function () {
+                    function findEp(nid) {
+                        for (var i = 0; i < oh_ep_list.length; i++) {
+                            if (oh_ep_list[i].nid == nid) { return oh_ep_list[i]; }
+                        }
+                        return null;
+                    }
+
+                    function canSwap(ep) {
+                        // 試看、付費、密碼等情況播放器是另外的 iframe，沒有 player_aaaa，照原本方式跳頁
+                        return typeof MacPlayer != 'undefined' && typeof player_aaaa != 'undefined'
+                            && MacPlayer.Flag == 'play' && $('#playleft').length > 0
+                            && ep.from == player_aaaa.from;
+                    }
+
+                    function updateUi(nid) {
+                        var prev = findEp(nid - 1), next = findEp(nid + 1);
+                        $('.oh-ep-list a').removeClass('active').filter('[data-nid="' + nid + '"]').addClass('active');
+                        $('.oh-ep-step[data-step="-1"]').attr('href', prev ? prev.link : 'javascript:;').toggle(!!prev);
+                        $('.oh-ep-step[data-step="1"]').attr('href', next ? next.link : 'javascript:;').toggle(!!next);
+                    }
+
+                    function playEp(nid) {
+                        var ep = findEp(nid);
+                        if (!ep) { return true; }
+                        if (nid == oh_ep_nid) { return false; }
+                        if (!canSwap(ep)) { return true; }
+
+                        var prev = findEp(nid - 1), next = findEp(nid + 1);
+                        MacPlayer.PlayUrl = ep.url;
+                        MacPlayer.PlayUrlNext = next ? next.url : '';
+                        MacPlayer.PlayLinkNext = next ? next.link : '';
+                        MacPlayer.PlayLinkPre = prev ? prev.link : '';
+                        MacPlayer.Nid = nid;
+                        // 重新載入該線路的播放器腳本，它會用新的 PlayUrl 重建播放器
+                        $.ajax({ url: MacPlayer.Path + MacPlayer.PlayFrom + '.js', dataType: 'script', cache: true });
+
+                        oh_ep_nid = nid;
+                        updateUi(nid);
+                        if (window.history && history.replaceState) {
+                            history.replaceState(null, '', ep.link);
+                        }
+                        return false;
+                    }
+
+                    $('.oh-ep-list').on('click', 'a', function () {
+                        return playEp(parseInt($(this).attr('data-nid'), 10));
+                    });
+                    $('.oh-ep-step').on('click', function () {
+                        return playEp(oh_ep_nid + parseInt($(this).attr('data-step'), 10));
+                    });
+                })();
+            </script>
+            {/literal}
+            {/if}
 
             <span class="mac_ulog_set hide" alt="浏览记录" data-type="1" data-mid="1" data-id="{$obj.vod_id}" data-sid="0" data-nid="0"></span>
             <span class="mac_history_set hide" alt="历史记录" data-name="[{:unicode_encode($obj.type.type_name)}]{:unicode_encode($obj.vod_name)}" data-pic="{:mac_url_img($obj.vod_pic)}"></span>

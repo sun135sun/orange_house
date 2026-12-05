@@ -11,13 +11,9 @@ header('Content-Type:text/html;charset=utf-8');
 /**
  * 檢測訪問的ip是否為規定的允許的ip
  * Enter description here ...
- */
+ */ 
 function check_ip(){ 
-    $ALLOWED_IP=array('127.0.0.1','220.133.180.92','132.226.5.252','60.251.120.152','114.34.27.191');
-    // 額外允許的 IP（逗號分隔，可用 * 萬用字元），Docker 測試環境用，見 deploy/README.md；沒設定時和原本相同
-    if (getenv('PHP_ADMIN_ALLOWED_IPS')) {
-        $ALLOWED_IP = array_merge($ALLOWED_IP, array_filter(array_map('trim', explode(',', getenv('PHP_ADMIN_ALLOWED_IPS')))));
-    }
+    $ALLOWED_IP=array('220.133.180.92','132.226.5.252','60.251.120.152','114.34.27.191');
     $IP=getIP(); 
     $check_ip_arr= explode('.',$IP);//要檢測的ip拆分成陣列 
     #限制IP 
@@ -51,10 +47,9 @@ function check_ip(){
  * 獲得訪問的IP
  * Enter description here ...
  */ 
-function getIP() { 
-    return isset($_SERVER["HTTP_X_FORWARDED_FOR"])?$_SERVER["HTTP_X_FORWARDED_FOR"] 
-    :(isset($_SERVER["HTTP_CLIENT_IP"])?$_SERVER["HTTP_CLIENT_IP"] 
-    :$_SERVER["REMOTE_ADDR"]); 
+function getIP() {
+    // 2026-11-25 修補：只看真實連線 IP（X-Forwarded-For、Client-IP 由連線端自填，可以偽造）
+    return isset($_SERVER["REMOTE_ADDR"]) ? $_SERVER["REMOTE_ADDR"] : '';
 }
 
 check_ip();

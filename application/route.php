@@ -198,16 +198,6 @@ return array (
     array (
     ),
   ),
-  'devdev$' => 
-  array (
-    0 => 'devdev/index',
-    1 => 
-    array (
-    ),
-    2 => 
-    array (
-    ),
-  ),
   'actor' => 
   array (
     0 => 'actor/index',

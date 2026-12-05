@@ -512,7 +512,6 @@ topic-<page?>   => topic/index
 topic$  => topic/index
 topicdetail-<id>   => topic/detail
 hot$  => hot/index
-devdev$  => devdev/index
 actor   => actor/index
 actor$ => actor/index
 actordetail-<id>   => actor/detail

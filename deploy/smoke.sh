@@ -31,7 +31,6 @@ check /                                   200
 check /ohohoh/                            200 '/voddetail/'
 check /oaoaoa                             200 '/voddetail/'
 check /hot/                               200
-check /devdev/                            200
 check /topic/                             200
 check /vodtype/200/                       200 '/voddetail/'
 check '/vodshow/200--hits---------/'      200 '/voddetail/'
@@ -41,7 +40,7 @@ check "/vodplay/$vid-1-1/"                200 'player_aaaa'
 check "/index.php/vod/detail/id/$vid.html" 404   # 有定義路由的頁面不能用原始路徑進入（ThinkPHP 規則，正式站相同）
 check /rss/index                          200 '<rss'
 check /static/js/player.js                200
-check /template/o/asset/css/stui_default.css 200
+check /template/orangeh/asset/css/stui_default.css 200
 
 # API（fetch / reset 會依 IP 回 403 或資料；這裡只打唯讀的首頁）
 check /api.php/link                       200 'link api'
