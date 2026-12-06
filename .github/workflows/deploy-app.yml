@@ -92,28 +92,31 @@ jobs:
             echo "::error::repository secret ENV_APP is not set"
             exit 1
           fi
-          # 部署帳號沒有 sudo：目錄若是用 sudo 或其他帳號建的，mkdir -p 不會報錯（已存在），
-          # 但之後建 source.new 會 Permission denied，所以先檢查並印出擁有者和修正指令
-          ssh vps 'bash -s' <<'CHECK'
+          # 路徑一律從 ~ 開始：SSH 登入後的目錄不一定是 HOME（例如 .bashrc 有 cd），用相對路徑會跑到別的資料夾
+          # 部署帳號沒有 sudo：資料夾若是用 sudo 或其他帳號建的，mkdir -p 不會報錯（已存在），
+          # 建 source.new 時才會 Permission denied；失敗時印出帳號、目錄與權限，方便判斷要 chown 哪一層
+          ssh vps 'bash -s' <<'PREPARE'
           set -u
           dir="$HOME/php/orange_house"
-          mkdir -p "$dir/db" "$dir/data/upload" 2>/dev/null || true
-          for d in "$dir" "$dir/db" "$dir/data" "$dir/data/upload"; do
-            if [ ! -w "$d" ]; then
-              echo "::error::部署帳號 $(id -un) 不能寫入 ${d}（擁有者：$(stat -c %U:%G "$d" 2>/dev/null || echo 不存在)）。請在 VPS 執行：sudo chown -R $(id -un):$(id -gn) ${dir}"
-              exit 1
-            fi
-          done
-          CHECK
-          ssh vps 'cd php/orange_house && rm -rf source.new && mkdir source.new'
-          git archive "$GITHUB_SHA" | ssh vps 'cd php/orange_house && tar -x -C source.new \
+          fail() {
+            echo "::error::$1"
+            echo "帳號：$(id)"
+            echo "HOME=$HOME，登入後所在目錄：$(pwd)"
+            ls -ld "$HOME" "$HOME/php" "$dir" "$dir"/* 2>&1
+            exit 1
+          }
+          mkdir -p "$dir/db" "$dir/data/upload" || fail "無法建立 ${dir} 底下的 db、data/upload"
+          rm -rf "$dir/source.new" || fail "無法刪除上次留下的 ${dir}/source.new"
+          mkdir "$dir/source.new" || fail "無法在 ${dir} 建立 source.new，請在 VPS 執行：sudo chown -R $(id -un):$(id -gn) ${dir}"
+          PREPARE
+          git archive "$GITHUB_SHA" | ssh vps 'cd ~/php/orange_house && tar -x -C source.new \
             && ln -sfn ../../db source.new/deploy/db \
             && rm -rf source && mv source.new source'
-          printf '%s\n' "$ENV_APP" | tr -d '\r' | ssh vps 'umask 077 && cat > php/orange_house/source/deploy/.env'
+          printf '%s\n' "$ENV_APP" | tr -d '\r' | ssh vps 'umask 077 && cat > ~/php/orange_house/source/deploy/.env'
 
       - name: Deploy
         run: |
-          ssh vps 'cd php/orange_house/source/deploy && bash -s' <<'REMOTE'
+          ssh vps 'cd ~/php/orange_house/source/deploy && bash -s' <<'REMOTE'
           set -euo pipefail
           env_value() { grep -E "^$1=" .env | tail -n 1 | cut -d= -f2- | sed "s/^['\"]//;s/['\"]\$//" || true; }
 
