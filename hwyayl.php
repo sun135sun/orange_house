@@ -14,6 +14,11 @@ header('Content-Type:text/html;charset=utf-8');
  */ 
 function check_ip(){ 
     $ALLOWED_IP=array('220.133.180.92','132.226.5.252','60.251.120.152','114.34.27.191');
+    // 額外允許的 IP（逗號分隔，可用 * 萬用字元）由環境變數 PHP_ADMIN_ALLOWED_IPS 設定（VPS 是 ENV_APP），不用改這個檔
+    // 經 nginx 時 REMOTE_ADDR 由 Apache mod_remoteip 換成真實 IP（deploy/Dockerfile），所以這裡填使用者自己的 IP
+    if (getenv('PHP_ADMIN_ALLOWED_IPS')) {
+        $ALLOWED_IP = array_merge($ALLOWED_IP, array_filter(array_map('trim', explode(',', getenv('PHP_ADMIN_ALLOWED_IPS')))));
+    }
     $IP=getIP(); 
     $check_ip_arr= explode('.',$IP);//要檢測的ip拆分成陣列 
     #限制IP 

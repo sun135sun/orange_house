@@ -21,7 +21,8 @@ workflow：`.github/workflows/deploy-app.yml`
 
 - `MYSQL_PORT=127.0.0.1:3308`：只讓 VPS 本機連 MySQL；沒綁 127.0.0.1 部署時會出 warning
 - `MYSQL_PASSWORD`、`MYSQL_ROOT_PASSWORD`：換掉範本的預設密碼（只在第一次建立資料庫時生效）
-- `WEB_PORT`：VPS 上沒被佔用的 port
+- `WEB_PORT=127.0.0.1:9980`：前面有 nginx 時只綁 127.0.0.1，外面不能繞過 nginx 直接連；沒綁 127.0.0.1 部署時會出 warning
+- `PHP_ADMIN_ALLOWED_IPS`：可以進後台的 IP（自己的對外 IP），逗號分隔；建議保留 `172.30.82.1`，VPS 主機上執行 `sh_work/reset_url.sh` 這類直接連 port 的腳本才不會被擋
 - `PHP_APP_DEBUG=false`
 - `DOCKER_SUBNET` / `DOCKER_GATEWAY`：和 VPS 上其他 Docker 網路衝突時才改
 
@@ -43,5 +44,5 @@ workflow：`.github/workflows/deploy-app.yml`
 - 每次部署都會重建 web 容器：後台改的系統設定（`application/extra/*.php`）會還原成 repo 版本，要保留的設定請改進 repo（q21）。資料庫的內容不受影響。
 - 後台上傳的檔案存在 `data/upload/`，部署不會覆蓋；repo 的 `upload/` 新增的檔案會補進去，repo 刪掉的不會跟著刪（q22）。這是部署時在 VPS 產生的 `deploy/docker-compose.override.yml` 掛進去的，本機 Docker 沒有。
 - 部署的是 push 上去的 commit，本機沒 commit 的修改不會上去。
-- 後台入口 `hwyayl.php` 的 IP 白名單寫死在檔案裡，不讀 `PHP_ADMIN_ALLOWED_IPS`；從 VPS 進後台被 403 時要改 `hwyayl.php`。
+- 後台入口 `hwyayl.php` 允許寫死的 4 個 IP，加上 ENV_APP 的 `PHP_ADMIN_ALLOWED_IPS`（逗號分隔）；被 403 時把自己的 IP 加進去再重新部署。經 nginx 時網站靠 nginx 帶的 `X-Real-IP` 取得真實 IP（Apache mod_remoteip，只信任 Docker 閘道），nginx 設定見 `deploy/nginx/`。
 - 要重來（清空資料庫重新匯入）：在 VPS `cd ~/php/orange_house/source/deploy && docker compose down -v`，放回 SQL 檔再部署。

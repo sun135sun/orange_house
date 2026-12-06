@@ -1,6 +1,6 @@
 # 舊站（orangeh）本機測試環境：web (PHP 7.4 + Apache) + MySQL 5.7 + Redis
 # 用法（在 orangeh/deploy 目錄）：docker compose up -d --build
-# 網址 http://localhost:8082 ，MySQL localhost:3308；和 code/server_app（8080 / 3307）可以同時跑
+# 網址 http://localhost:9980 ，MySQL localhost:3308；和 code/server_app（8080 / 3307）可以同時跑
 # 參數可用同目錄的 .env 覆蓋（cp .env.example .env），說明見 .env.example；沒有 .env 就用下面 ${變數:-預設值} 的預設值
 name: orangeh
 
@@ -24,8 +24,10 @@ services:
       PHP_CACHE_PORT: 6379
       PHP_APP_DEBUG: "${PHP_APP_DEBUG:-false}"
       PHP_ADMIN_ALLOWED_IPS: ${PHP_ADMIN_ALLOWED_IPS:-172.30.82.1}
+      # Apache mod_remoteip 只信任閘道帶的 X-Real-IP（deploy/Dockerfile），要和下面 networks 的 gateway 一致
+      APACHE_TRUSTED_PROXY: ${DOCKER_GATEWAY:-172.30.82.1}
     ports:
-      - "${WEB_PORT:-8082}:80"
+      - "${WEB_PORT:-9980}:80"
     depends_on:
       mysql:
         condition: service_healthy

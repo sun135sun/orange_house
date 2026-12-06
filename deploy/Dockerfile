@@ -5,6 +5,9 @@
 FROM php:7.4-apache
 
 ENV TZ=Asia/Taipei
+# mod_remoteip 信任的反向代理 IP，compose 用 DOCKER_GATEWAY 覆蓋；
+# 給預設值是因為 Apache 設定裡的 ${變數} 沒定義時會原樣留下，RemoteIPInternalProxy 解析失敗、Apache 起不來
+ENV APACHE_TRUSTED_PROXY=172.30.82.1
 
 RUN set -eux; \
     # php:7.4 是 Debian 11 bullseye，2026-08 支援結束，deb.debian.org 的 security 套件已移走（下載 404），
@@ -22,7 +25,7 @@ RUN set -eux; \
     php -m | grep -qi '^Zend OPcache$' || docker-php-ext-enable opcache; \
     rm -rf /var/lib/apt/lists/* /tmp/pear; \
     ln -snf /usr/share/zoneinfo/$TZ /etc/localtime; echo $TZ > /etc/timezone; \
-    a2enmod rewrite headers; \
+    a2enmod rewrite headers remoteip; \
     { echo 'ServerName localhost'; echo 'ServerTokens Prod'; echo 'ServerSignature Off'; } >> /etc/apache2/apache2.conf; \
     cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"
 
@@ -76,8 +79,16 @@ COPY <<"EOF" /etc/apache2/sites-available/000-default.conf
         Require all denied
     </DirectoryMatch>
 
+    # 經 VPS 的 nginx 進來時，容器看到的連線來源都是 Docker 閘道，hwyayl.php 的 IP 白名單會一律 403（q23）
+    # 1. 只有連線來源是閘道（主機上的 nginx 經 127.0.0.1:WEB_PORT）時才採用 X-Real-IP，REMOTE_ADDR 換成真實 IP
+    # 2. 外部直接連 port 時來源是對方的真實 IP，不是閘道，帶 X-Real-IP 也不會被採用，不能偽造
+    # 3. 本機 Docker 直接連沒有這個 header，REMOTE_ADDR 照舊
+    RemoteIPHeader X-Real-IP
+    RemoteIPInternalProxy ${APACHE_TRUSTED_PROXY}
+
     ErrorLog ${APACHE_LOG_DIR}/error.log
-    CustomLog ${APACHE_LOG_DIR}/access.log combined
+    # combined 的 %h 是連線來源（會一直是閘道），改用 %a 記 mod_remoteip 換過的真實 IP
+    CustomLog ${APACHE_LOG_DIR}/access.log "%a %l %u %t \"%r\" %>s %O \"%{Referer}i\" \"%{User-Agent}i\""
 </VirtualHost>
 EOF
 

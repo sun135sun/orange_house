@@ -128,6 +128,10 @@ jobs:
             127.0.0.1:*) ;;
             *) echo "::warning::ENV_APP 的 MYSQL_PORT 沒有綁 127.0.0.1，MySQL 會對外開放（建議 MYSQL_PORT=127.0.0.1:3308）" ;;
           esac
+          case "$(env_value WEB_PORT)" in
+            127.0.0.1:*) ;;
+            *) echo "::warning::ENV_APP 的 WEB_PORT 沒有綁 127.0.0.1，外面可以繞過 nginx 直接連網站（建議 WEB_PORT=127.0.0.1:9980）" ;;
+          esac
 
           # mysql 映像只在資料 volume 是空的時候執行 initdb.d 的 SQL：
           # 1. volume 已存在：不需要 SQL，掛 /dev/null，免得 SQL 檔不在時 Docker 自動建出同名資料夾
