@@ -4,7 +4,9 @@
 
 ```
 deploy/
-├── docker-compose.yml        所有設定都在這裡（port、帳密、允許的 IP），不需要 .env
+├── docker-compose.yml        服務定義；port、帳密、允許的 IP 都有預設值，不需要 .env 就能跑
+├── .env.example              可覆蓋的參數與說明（進 git）
+├── .env                      選用：要改預設值時才建立（不進 git，從 .env.example 複製）
 ├── Dockerfile                PHP 7.4 + Apache 映像（php.ini、伪静态規則都寫在裡面）
 ├── Dockerfile.dockerignore   不放進映像檔的檔案
 ├── db/db_mysql_data.sql      資料庫備份（不進 git）
@@ -62,8 +64,10 @@ docker compose down -v             # 連資料庫一起刪除，下次啟動重�
 ## 問題排除
 
 - **後台出現 Access forbidden**：`docker compose logs web | tail` 看每行最前面的來源 IP，
-  加到 `docker-compose.yml` 的 `PHP_ADMIN_ALLOWED_IPS`（逗號分隔），再 `docker compose up -d web`。
-- **頁面錯誤但看不到原因**：`docker-compose.yml` 的 `PHP_APP_DEBUG` 改成 `"true"`，再 `docker compose up -d web`。
+  加到 `.env` 的 `PHP_ADMIN_ALLOWED_IPS`（逗號分隔，沒有 .env 先 `cp .env.example .env`），再 `docker compose up -d web`。
+- **頁面錯誤但看不到原因**：`.env` 的 `PHP_APP_DEBUG` 改成 `true`，再 `docker compose up -d web`。
+- **要改 port、帳密、允許 IP**：`cp .env.example .env`，改要改的值，再 `docker compose up -d`。
+- **改了 `.env` 的資料庫帳密卻連不上**：`MYSQL_*` 只在第一次建立資料庫時生效，之後要改帳密得進 mysql 改，或 `docker compose down -v` 重新匯入。
 - **後台改的系統設定重建後不見**：系統設定存在容器裡的 `application/extra/*.php`，重建 web 會還原；資料庫的修改不受影響。
 
 ## 為了在 Docker 裡跑改過的程式

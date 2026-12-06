@@ -39,6 +39,19 @@ return array (
     'tip' => '',
     'id' => 'ytm3u8',
   ),
+  'jpm3u8' => 
+  array (
+    'status' => '1',
+    'from' => 'jpm3u8',
+    'show' => 'jpm3u8',
+    'des' => 'jpm3u8',
+    'target' => '_self',
+    'ps' => '0',
+    'parse' => '',
+    'sort' => '9999',
+    'tip' => '',
+    'id' => 'jpm3u8',
+  ),
   'jkm3u8' => 
   array (
     'status' => '1',

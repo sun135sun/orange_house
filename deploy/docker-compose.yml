@@ -1,7 +1,7 @@
 # 舊站（orangeh）本機測試環境：web (PHP 7.4 + Apache) + MySQL 5.7 + Redis
 # 用法（在 orangeh/deploy 目錄）：docker compose up -d --build
 # 網址 http://localhost:8082 ，MySQL localhost:3308；和 code/server_app（8080 / 3307）可以同時跑
-# 所有設定都寫在這個檔裡，不需要 .env
+# 參數可用同目錄的 .env 覆蓋（cp .env.example .env），說明見 .env.example；沒有 .env 就用下面 ${變數:-預設值} 的預設值
 name: orangeh
 
 services:
@@ -12,22 +12,20 @@ services:
     image: orangeh-web
     container_name: orangeh_web
     environment:
-      TZ: Asia/Taipei
+      TZ: ${TZ:-Asia/Taipei}
       # ThinkPHP 讀 PHP_ 開頭的環境變數（application/database.php、common/behavior/Init.php）
+      # 主機名稱與 port 是容器之間的網路，固定不用改
       PHP_DATABASE_HOSTNAME: mysql
       PHP_DATABASE_HOSTPORT: 3306
-      PHP_DATABASE_DATABASE: orangeh
-      PHP_DATABASE_USERNAME: orangeh
-      PHP_DATABASE_PASSWORD: "#@aqaq#ewqaA"
+      PHP_DATABASE_DATABASE: ${MYSQL_DATABASE:-orangeh}
+      PHP_DATABASE_USERNAME: ${MYSQL_USER:-orangeh}
+      PHP_DATABASE_PASSWORD: "${MYSQL_PASSWORD:-#@aqaq#ewqaA}"
       PHP_CACHE_HOST: redis
       PHP_CACHE_PORT: 6379
-      # true = 頁面顯示 ThinkPHP 錯誤細節
-      PHP_APP_DEBUG: "false"
-      # 後台 hwyayl.php 與 /api.php/link/fetch、reset 額外允許的 IP
-      # 從本機瀏覽器連進來時，容器看到的來源 IP 是下面 networks 的 gateway
-      PHP_ADMIN_ALLOWED_IPS: 172.30.82.1
+      PHP_APP_DEBUG: "${PHP_APP_DEBUG:-false}"
+      PHP_ADMIN_ALLOWED_IPS: ${PHP_ADMIN_ALLOWED_IPS:-172.30.82.1}
     ports:
-      - "8082:80"
+      - "${WEB_PORT:-8082}:80"
     depends_on:
       mysql:
         condition: service_healthy
@@ -49,17 +47,17 @@ services:
       - --myisam_sort_buffer_size=256M
       - --bulk_insert_buffer_size=256M
     environment:
-      MYSQL_ROOT_PASSWORD: "#@aqaq#ewqaA"
-      MYSQL_DATABASE: orangeh
-      MYSQL_USER: orangeh
-      MYSQL_PASSWORD: "#@aqaq#ewqaA"
-      TZ: Asia/Taipei
+      MYSQL_ROOT_PASSWORD: "${MYSQL_ROOT_PASSWORD:-#@aqaq#ewqaA}"
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-orangeh}
+      MYSQL_USER: ${MYSQL_USER:-orangeh}
+      MYSQL_PASSWORD: "${MYSQL_PASSWORD:-#@aqaq#ewqaA}"
+      TZ: ${TZ:-Asia/Taipei}
     ports:
-      - "3308:3306"
+      - "${MYSQL_PORT:-3308}:3306"
     volumes:
       - mysql_data:/var/lib/mysql
       # 第一次啟動（volume 為空）時自動匯入備份；之後重啟不會再匯入
-      - ./db/db_mysql_data.sql:/docker-entrypoint-initdb.d/10-db_mysql_data.sql:ro
+      - ${MYSQL_INIT_SQL:-./db/db_mysql_data.sql}:/docker-entrypoint-initdb.d/10-db_mysql_data.sql:ro
     healthcheck:
       # 匯入期間 entrypoint 只開 socket，不開 TCP；用 TCP 檢查才能確保匯入完成
       test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
@@ -82,8 +80,8 @@ networks:
     # 固定網段，PHP_ADMIN_ALLOWED_IPS 才能事先填好閘道 IP
     ipam:
       config:
-        - subnet: 172.30.82.0/24
-          gateway: 172.30.82.1
+        - subnet: ${DOCKER_SUBNET:-172.30.82.0/24}
+          gateway: ${DOCKER_GATEWAY:-172.30.82.1}
 
 volumes:
   mysql_data:

@@ -1,0 +1,175 @@
+name: deploy orange_house (dev)
+
+# push 到 dev 時，經 Tailscale + SSH 把程式送到 VPS，用 deploy/docker-compose.yml 重建啟動
+# 需要的 Secrets / 主機準備見 deploy/github-actions.md
+
+on:
+  push:
+    branches: [dev]
+    # 只改文件、維運腳本時不部署（這些不會進映像檔）
+    paths-ignore: ["说明文档/**", "sh_work/**", "**.md"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-orange-house
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/dev'
+    runs-on: ubuntu-24.04
+    # 第一次部署要匯入約 1.3GB 的 SQL，mysql healthcheck 的 start_period 給到 60 分鐘，這裡要比它長
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Connect Tailscale
+        uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c # v4.4.0
+        with:
+          oauth-client-id: ${{ secrets.AI_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.AI_OAUTH_SECRET }}
+          tags: tag:ci
+          ping: ${{ secrets.AI_OAUTH_IP }}
+
+      - name: Setup SSH
+        env:
+          VPS: ${{ secrets.AI_VPS }}
+          TS_OAUTH_IP: ${{ secrets.AI_OAUTH_IP }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          if [ -z "$TS_OAUTH_IP" ]; then
+            echo "::error::repository secret AI_OAUTH_IP is not set"
+            exit 1
+          fi
+          conf=$(printf '%s\n' "$VPS" | tr -d '\r')
+          get() { printf '%s\n' "$conf" | sed -n "/^[[:space:]]*$1[[:space:]]*=/{s/^[^=]*=[[:space:]]*//;s/^\"\(.*\)\"\$/\1/;p;q;}"; }
+          SSH_HOST=$(printf '%s' "$TS_OAUTH_IP" | tr -d '[:space:]')
+          SSH_USER=$(get SSH_USER)
+          SSH_PORT=$(get SSH_PORT)
+          SSH_PORT=${SSH_PORT:-22}
+          SSH_KEY=$(printf '%s\n' "$conf" | sed -n '/-----BEGIN .*PRIVATE KEY-----/,/-----END .*PRIVATE KEY-----/p' \
+            | sed 's/^[[:space:]]*SSH_KEY[[:space:]]*=[[:space:]]*//')
+          for name in SSH_USER SSH_KEY; do
+            if [ -z "${!name}" ]; then
+              echo "::error::$name is not found in repository secret AI_VPS"
+              exit 1
+            fi
+          done
+          echo "::add-mask::$SSH_HOST"
+          echo "::add-mask::$SSH_USER"
+          install -d -m 700 ~/.ssh
+          (umask 077 && printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy)
+          if [ -n "$SSH_KNOWN_HOSTS" ]; then
+            printf '%s\n' "$SSH_KNOWN_HOSTS" | tr -d '\r' > ~/.ssh/known_hosts
+          else
+            echo "::warning::SSH_KNOWN_HOSTS is not set, using ssh-keyscan (host spoofing cannot be detected)"
+            if ! ssh-keyscan -T 15 -p "$SSH_PORT" "$SSH_HOST" > ~/.ssh/known_hosts || [ ! -s ~/.ssh/known_hosts ]; then
+              echo "::error::cannot reach SSH on $SSH_HOST port $SSH_PORT over Tailscale (check that the VPS is online in the tailnet and the ACL allows tag:ci)"
+              exit 1
+            fi
+          fi
+          printf 'Host vps\n  HostName %s\n  User %s\n  Port %s\n  IdentityFile ~/.ssh/id_deploy\n  IdentitiesOnly yes\n  StrictHostKeyChecking yes\n  BatchMode yes\n  ServerAliveInterval 30\n' \
+            "$SSH_HOST" "$SSH_USER" "$SSH_PORT" > ~/.ssh/config
+
+      # VPS 目錄：~/php/orange_house/
+      #   source/  每次部署整個換掉（git archive 的內容）
+      #   db/      資料庫備份 SQL，手動放、部署不動；source/deploy/db 是指向它的連結
+      #   data/upload/  後台上傳的檔案，掛進容器，部署只補 repo 新增的檔案（q22）
+      - name: Upload source and .env
+        env:
+          ENV_APP: ${{ secrets.ENV_APP }}
+        run: |
+          if [ -z "$ENV_APP" ]; then
+            echo "::error::repository secret ENV_APP is not set"
+            exit 1
+          fi
+          ssh vps 'mkdir -p php/orange_house/db && cd php/orange_house && rm -rf source.new && mkdir source.new'
+          git archive "$GITHUB_SHA" | ssh vps 'cd php/orange_house && tar -x -C source.new \
+            && ln -sfn ../../db source.new/deploy/db \
+            && rm -rf source && mv source.new source'
+          printf '%s\n' "$ENV_APP" | tr -d '\r' | ssh vps 'umask 077 && cat > php/orange_house/source/deploy/.env'
+
+      - name: Deploy
+        run: |
+          ssh vps 'cd php/orange_house/source/deploy && bash -s' <<'REMOTE'
+          set -euo pipefail
+          env_value() { grep -E "^$1=" .env | tail -n 1 | cut -d= -f2- | sed "s/^['\"]//;s/['\"]\$//" || true; }
+
+          if ! docker compose version >/dev/null 2>&1; then
+            echo "::error::VPS 沒有 docker compose（v2 plugin），請先安裝"
+            exit 1
+          fi
+          case "$(env_value MYSQL_PORT)" in
+            127.0.0.1:*) ;;
+            *) echo "::warning::ENV_APP 的 MYSQL_PORT 沒有綁 127.0.0.1，MySQL 會對外開放（建議 MYSQL_PORT=127.0.0.1:3308）" ;;
+          esac
+
+          # mysql 映像只在資料 volume 是空的時候執行 initdb.d 的 SQL：
+          # 1. volume 已存在：不需要 SQL，掛 /dev/null，免得 SQL 檔不在時 Docker 自動建出同名資料夾
+          # 2. volume 不存在（第一次部署）：SQL 一定要先放好，否則會建出空資料庫、網站全掛
+          if docker volume inspect orangeh_mysql_data >/dev/null 2>&1; then
+            export MYSQL_INIT_SQL=/dev/null
+          else
+            sql=$(env_value MYSQL_INIT_SQL)
+            sql=${sql:-./db/db_mysql_data.sql}
+            if [ ! -s "$sql" ]; then
+              echo "::error::第一次部署需要資料庫備份：請先把 db_mysql_data.sql 上傳到 VPS 的 ~/php/orange_house/db/（或 ENV_APP 的 MYSQL_INIT_SQL 指的位置）"
+              exit 1
+            fi
+            echo "== 第一次部署：匯入 $sql，可能要一小時以上"
+          fi
+
+          old_image=$(docker image inspect -f '{{.Id}}' orangeh-web 2>/dev/null || true)
+          echo "== building orangeh-web"
+          docker compose build web
+
+          # upload/ 改成掛 VPS 資料夾，重建容器才不會把後台上傳的檔案還原（q22）
+          # 1. 用新映像裡的 repo 版 upload/ 補進去，cp -n 不覆蓋已存在的檔案；repo 刪掉的檔案不會跟著刪
+          # 2. 映像是 Debian 11（coreutils 8.32），cp -n 略過檔案時 exit 0；不在主機上跑是因為新版 coreutils 的 -n 行為不同
+          # 3. 用 root 跑才能 chown 給容器裡的 www-data，主機的 SSH 帳號不一定有 sudo
+          upload_dir="$(cd ../.. && pwd)/data/upload"
+          mkdir -p "$upload_dir"
+          docker run --rm --user root --entrypoint sh -v "$upload_dir:/dst" orangeh-web \
+            -c 'cp -Rn /var/www/html/upload/. /dst/ && chown -R www-data:www-data /dst'
+          # docker compose 會自動讀同目錄的 docker-compose.override.yml；只在 VPS 產生，本機 Docker 不受影響
+          printf 'services:\n  web:\n    volumes:\n      - "%s:/var/www/html/upload"\n' "$upload_dir" > docker-compose.override.yml
+
+          echo "== starting orangeh"
+          # depends_on 等 mysql healthy 才啟動 web，第一次匯入時這一步會等很久
+          docker compose up -d
+          new_image=$(docker image inspect -f '{{.Id}}' orangeh-web)
+          # 只刪這個專案的舊映像，不用 docker image prune 以免動到 VPS 上其他專案
+          if [ -n "$old_image" ] && [ "$old_image" != "$new_image" ]; then
+            docker image rm "$old_image" >/dev/null 2>&1 || true
+          fi
+
+          # /ohohoh/ 是影片首頁，會查資料庫和 Redis，比 healthcheck 的 robots.txt 更能確認網站可用
+          for _ in $(seq 36); do
+            sleep 5
+            if [ "$(docker inspect -f '{{.State.Status}}' orangeh_web)" != "running" ]; then
+              echo "::error::orangeh_web stopped during startup, last 100 log lines:"
+              docker compose logs --tail 100 web
+              exit 1
+            fi
+            code=$(docker exec orangeh_web curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1/ohohoh/ || true)
+            if [ "$code" = "200" ]; then
+              echo "== deploy completed (/ohohoh/ returned 200)"
+              exit 0
+            fi
+          done
+          echo "::error::/ohohoh/ did not return 200 within 3 minutes (last: $code), last 100 log lines:"
+          docker compose logs --tail 100 web
+          exit 1
+          REMOTE
+
+      - if: always()
+        run: rm -f ~/.ssh/id_deploy
