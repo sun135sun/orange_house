@@ -13,6 +13,19 @@ bash test-nginx.sh                       # 預設測 ohohoh.orangeh.top
 
 部署後這兩個檔在 `~/php/orange_house/source/deploy/nginx/`。`source/` 每次部署都會被換掉，所以 nginx 用的設定要複製到 `/etc/nginx/`，不要用連結。
 
+## Cloudflare 代理（DNS 橘色雲）
+
+`orangeh.top.conf` 已經處理：只有從 Cloudflare 的 IP 連進來時，才用 `CF-Connecting-IP` 當真實 IP，並採用 Cloudflare 傳來的 https 或 http。後台 IP 白名單看到的是使用者的真實 IP。
+
+Cloudflare 的 SSL/TLS 模式要和 VPS 配合，不然會無限轉址或 502：
+
+| Cloudflare SSL 模式 | VPS 要做的 |
+|---|---|
+| Flexible | 不用 certbot，nginx 只開 80。**不要**再跑 `certbot --nginx`，它加的 http 轉 https 會讓網頁無限轉址 |
+| Full (strict)（建議） | 照下面「HTTPS」用 certbot 申請憑證，Cloudflare 到 VPS 也是加密的 |
+
+Cloudflare 的 IP 範圍很少改；要更新時看 https://www.cloudflare.com/ips-v4 和 ips-v6，改 `set_real_ip_from` 那幾行。
+
 ## HTTPS
 
 ```bash

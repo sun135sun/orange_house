@@ -4,7 +4,7 @@
 #   1. 容器：127.0.0.1:9980 直接連 → 失敗代表容器沒起來或 WEB_PORT 不是 9980
 #   2. nginx 設定語法：nginx -t
 #   3. 本機經 nginx：連 127.0.0.1:80 帶 Host → 失敗代表 nginx 設定沒載入或 server_name 沒對到
-#   4. DNS：網域是否解析到 208.98.53.36
+#   4. DNS：網域是否解析到 208.98.53.36；開了 Cloudflare 代理時會解析到 Cloudflare 的 IP，回應有 cf-ray 就算正常
 #   5. 經網域連 http（走外部網路）→ 失敗多半是防火牆沒開 80
 #   6. 經網域連 https → 還沒跑 certbot 時會失敗，屬正常
 set -u
@@ -41,7 +41,13 @@ if [ "$c" = "200" ]; then ok "回 200"; else ng "回 ${c}"; info "檢查：設�
 
 echo "== 4. DNS ${domain}"
 ip=$(getent ahostsv4 "$domain" 2>/dev/null | awk 'NR==1{print $1}')
-if [ "$ip" = "$expect_ip" ]; then ok "解析到 ${ip}"; else ng "解析到 '${ip:-無}'，應該是 ${expect_ip}"; info "DNS 剛改要等幾分鐘生效"; fi
+if [ "$ip" = "$expect_ip" ]; then
+  ok "解析到 ${ip}"
+elif [ -n "$ip" ] && curl -sI -m 10 "http://${domain}/" | grep -qi '^cf-ray:'; then
+  ok "解析到 ${ip}（Cloudflare 代理，nginx 會用 CF-Connecting-IP 取得真實 IP）"
+else
+  ng "解析到 '${ip:-無}'，應該是 ${expect_ip}"; info "DNS 剛改要等幾分鐘生效"
+fi
 
 echo "== 5. 經網域 http://${domain}${path}"
 c=$(code "http://${domain}${path}")
