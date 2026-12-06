@@ -5,6 +5,7 @@
 'Licensed ( http://www.apache.org/licenses/LICENSE-2.0 )
 '遵循Apache2开源协议发布，并提供免费使用。
 '--------------------------------------------------------
+test cicd
 */
 header('Content-Type:text/html;charset=utf-8');
 // 检测PHP环境
