@@ -92,7 +92,19 @@ jobs:
             echo "::error::repository secret ENV_APP is not set"
             exit 1
           fi
-          ssh vps 'mkdir -p php/orange_house/db && cd php/orange_house && rm -rf source.new && mkdir source.new'
+          # 部署帳號沒有 sudo，目錄若被 root 或其他帳號先建立就寫不進去，先檢查並印出修正指令
+          ssh vps 'bash -s' <<'CHECK'
+          set -u
+          dir="$HOME/php/orange_house"
+          mkdir -p "$dir/db" "$dir/data" 2>/dev/null || true
+          for d in "$dir" "$dir/db" "$dir/data"; do
+            if [ ! -w "$d" ]; then
+              echo "::error::部署帳號 $(id -un) 不能寫入 ${d}（擁有者：$(stat -c %U:%G "$d" 2>/dev/null)）。請在 VPS 執行：sudo chown -R $(id -un):$(id -gn) $dir"
+              exit 1
+            fi
+          done
+          CHECK
+          ssh vps 'cd php/orange_house && rm -rf source.new && mkdir source.new'
           git archive "$GITHUB_SHA" | ssh vps 'cd php/orange_house && tar -x -C source.new \
             && ln -sfn ../../db source.new/deploy/db \
             && rm -rf source && mv source.new source'
@@ -125,7 +137,7 @@ jobs:
               echo "::error::第一次部署需要資料庫備份：請先把 db_mysql_data.sql 上傳到 VPS 的 ~/php/orange_house/db/（或 ENV_APP 的 MYSQL_INIT_SQL 指的位置）"
               exit 1
             fi
-            echo "== 第一次部署：匯入 $sql，可能要一小時以上"
+            echo "== 第一次部署：匯入 ${sql}，可能要一小時以上"
           fi
 
           old_image=$(docker image inspect -f '{{.Id}}' orangeh-web 2>/dev/null || true)
