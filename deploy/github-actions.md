@@ -42,7 +42,7 @@ workflow：`.github/workflows/deploy-app.yml`
 
 ## 3. 注意
 
-- VPS 目錄 `~/php/orange_house/`：`source/` 每次部署整個換掉；`db/` 放第一次匯入的 SQL；`data/upload/` 是網站的 `upload/`；`data/extra/`、`data/player/`、`data/files/` 是 `KEEP_ADMIN_CONFIG=true` 時的後台設定。
+- VPS 目錄 `~/php/orange_house/`：`source/` 每次部署整個換掉；`db/` 放第一次匯入的 SQL；`data/upload/` 是網站的 `upload/`；`data/extra/`、`data/player/`、`data/files/` 是 `KEEP_ADMIN_CONFIG=true` 時的後台設定。`db_backup/` 是資料庫每日備份（`SCHEDULER_ENABLED=true` 才會備份，最多 3 份）；`cron_log/` 是排程的執行紀錄（留 30 天），說明見 `deploy/sh/readme.md`。
 - 後台改的設定檔依 ENV_APP 的 `KEEP_ADMIN_CONFIG`，包含：
   - `application/extra/*.php`（系統設定、採集分類綁定、定时任务、播放器清單…）→ `data/extra/`
   - `static/player/*.js`（「视频 → 播放器」各線路程式碼）→ `data/player/`

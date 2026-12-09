@@ -84,6 +84,8 @@ jobs:
       #   source/  每次部署整個換掉（git archive 的內容）
       #   db/      資料庫備份 SQL，手動放、部署不動；source/deploy/db 是指向它的連結
       #   data/upload/  後台上傳的檔案，掛進容器，部署只補 repo 新增的檔案（q22）
+      #   db_backup/  資料庫每日備份（deploy/sh/backup_db.sh，最多 3 份），掛進容器的 /var/backups/orangeh
+      #   cron_log/  排程的執行紀錄（deploy/sh/run.sh，留 30 天），掛進容器的 /var/log/orangeh-cron
       #   data/extra/、data/player/、data/files/  KEEP_ADMIN_CONFIG=true 時後台改的設定檔，同樣只補 repo 新增的檔案
       - name: Upload source and .env
         env:
@@ -162,6 +164,16 @@ jobs:
           docker run --rm --user root --entrypoint sh -v "$upload_dir:/dst" orangeh-web \
             -c 'cp -Rn /var/www/html/upload/. /dst/ && chown -R www-data:www-data /dst'
           volumes=$(printf '      - "%s:/var/www/html/upload"\n' "$upload_dir")
+
+          # 資料庫每日備份放 VPS 的 db_backup/（SCHEDULER_ENABLED=true 才會備份）
+          # 由 SSH 帳號先建好：備份檔的擁有者跟著這個資料夾，才能直接 scp 下載；不先建的話 Docker 會用 root 建
+          backup_dir="$(cd ../.. && pwd)/db_backup"
+          mkdir -p "$backup_dir"
+          volumes="${volumes}"$'\n'"$(printf '      - "%s:/var/backups/orangeh"' "$backup_dir")"
+          # 排程的執行紀錄放 VPS 的 cron_log/，同樣由 SSH 帳號先建，log 檔才看得到、刪得掉
+          cron_log_dir="$(cd ../.. && pwd)/cron_log"
+          mkdir -p "$cron_log_dir"
+          volumes="${volumes}"$'\n'"$(printf '      - "%s:/var/log/orangeh-cron"' "$cron_log_dir")"
 
           # 後台改的設定檔以哪邊為主，ENV_APP 的 KEEP_ADMIN_CONFIG，預設 false
           # 保留的項目（data/ 底下 → 容器裡；後台都用 file_put_contents / fopen wb 原地覆寫，單檔掛載不會斷）：

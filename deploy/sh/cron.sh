@@ -10,18 +10,20 @@
 #   30 3 * * *       每天 3:30
 #   0 4 * * 1        每週一 4 點
 # 改完 push 到 dev，部署重建容器後生效；ENV_APP 的 SCHEDULER_ENABLED=true 才會執行
+# 執行紀錄在 VPS 的 ~/php/orange_house/cron_log/（一天一支腳本一個檔）
 SCHEDULE='
 0 0,8,16 * * *   get_res12.sh
 0 6,18   * * *   get_res34.sh
 0 3      * * *   vod_type_del.sh
-30 20    * * *   hello.sh
+0 4      * * *   backup_db.sh
+43 20    * * *   hello.sh
 '
 # ================= 以下不用改 =================
 
 # 容器啟動時由 orangeh-start（deploy/Dockerfile）執行：把上面的設定轉成 /etc/cron.d/orangeh 再啟動 cron
 # 1. SCHEDULER_ENABLED 不是 true：什麼都不做
-# 2. 每個排程用 flock -n：同一支腳本上一次還沒跑完就跳過這次，避免重疊
-# 3. 輸出寫到 /proc/1/fd/1（Apache 主程序的 stdout），用 docker compose logs web 就看得到
+# 2. 每個排程都經過 run.sh：防重疊（flock）、完整輸出寫到 cron_log/、docker compose logs web 留開始 / 結束摘要
+# 3. run.sh 本身的錯誤寫到 /proc/1/fd/1（Apache 主程序的 stdout），一樣在 docker compose logs web
 # 4. 寫錯的行（欄位不足、腳本不存在）跳過並印出警告，不影響其他排程和網站
 set -uo pipefail
 dir=$(cd "$(dirname "$0")" && pwd)
@@ -46,7 +48,7 @@ esac
             echo "排程設定有誤，已略過：$min $hour $day $month $week $cmd" >&2
             continue
         fi
-        echo "$min $hour $day $month $week root flock -n /tmp/${script%.sh}.lock $dir/$cmd > /proc/1/fd/1 2>&1"
+        echo "$min $hour $day $month $week root $dir/run.sh $cmd > /proc/1/fd/1 2>&1"
     done <<< "$SCHEDULE"
 } > /etc/cron.d/orangeh
 
@@ -57,4 +59,4 @@ if ! pgrep -x cron >/dev/null; then
     cron
 fi
 echo "SCHEDULER_ENABLED=true：已啟動排程"
-grep -v '^[A-Z]*=' /etc/cron.d/orangeh | sed "s#root flock -n /tmp/[^ ]* $dir/##; s# > /proc/1/fd/1 2>&1##; s#^#  #"
+grep -v '^[A-Z]*=' /etc/cron.d/orangeh | sed "s#root $dir/run.sh ##; s# > /proc/1/fd/1 2>&1##; s#^#  #"
