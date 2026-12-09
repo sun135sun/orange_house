@@ -1,83 +1,235 @@
 #!/bin/bash
-dbname=18av999_com 
+dbname=orangeh
 
 mysql ${dbname} <<EOF
 
 
+
+
 /* 刪除敏感字 */
-DELETE FROM mac_vod WHERE vod_name LIKE '%高校3年生%';
-DELETE FROM mac_vod WHERE vod_name LIKE '%高三%';
-DELETE FROM mac_vod WHERE vod_name LIKE '%養狗%';
-DELETE FROM mac_vod WHERE vod_name LIKE '%非倫理的%';
-DELETE FROM mac_vod WHERE vod_name LIKE '%雌犬%';
-DELETE FROM mac_vod WHERE vod_name LIKE '%近親者%';
-DELETE FROM mac_vod WHERE vod_name LIKE '%近親相姦%';
-DELETE FROM mac_vod WHERE vod_name LIKE '%近親%';
-DELETE FROM mac_vod WHERE vod_name LIKE '%近亲相奸%';
-DELETE FROM mac_vod WHERE vod_name LIKE '%近亲%';
-DELETE FROM mac_vod WHERE vod_name LIKE '%轮奸%';
-DELETE FROM mac_vod WHERE vod_name LIKE '%輪姦%';
-DELETE FROM mac_vod WHERE vod_name LIKE '%親父%';
-DELETE FROM mac_vod WHERE vod_name LIKE '%親子%';
-DELETE FROM mac_vod WHERE vod_name LIKE '%虐待%';
-DELETE FROM mac_vod WHERE vod_name LIKE '%稚嫩%';
-DELETE FROM mac_vod WHERE vod_name LIKE '%祖父母%';
-DELETE FROM mac_vod WHERE vod_name LIKE '%祖孫%';
-DELETE FROM mac_vod WHERE vod_name LIKE '%祖孙%';
-DELETE FROM mac_vod WHERE vod_name LIKE '%生物学上の父親%';
-DELETE FROM mac_vod WHERE vod_name LIKE '%父子%';
-DELETE FROM mac_vod WHERE vod_name LIKE '%父女%';
-DELETE FROM mac_vod WHERE vod_name LIKE '%母犬%';
-DELETE FROM mac_vod WHERE vod_name LIKE '%母子%';
-DELETE FROM mac_vod WHERE vod_name LIKE '%未滿18%';
-DELETE FROM mac_vod WHERE vod_name LIKE '%未满18%';
-DELETE FROM mac_vod WHERE vod_name LIKE '%未成年者%';
-DELETE FROM mac_vod WHERE vod_name LIKE '%未成年%';
-DELETE FROM mac_vod WHERE vod_name LIKE '%幼%';
-DELETE FROM mac_vod WHERE vod_name LIKE '%小學校%';
-DELETE FROM mac_vod WHERE vod_name LIKE '%小学校%';
-DELETE FROM mac_vod WHERE vod_name LIKE '%姐弟%';
-DELETE FROM mac_vod WHERE vod_name LIKE '%國三%';
-DELETE FROM mac_vod WHERE vod_name LIKE '%國二%';
-DELETE FROM mac_vod WHERE vod_name LIKE '%國一%';
-DELETE FROM mac_vod WHERE vod_name LIKE '%国三%';
-DELETE FROM mac_vod WHERE vod_name LIKE '%国二%';
-DELETE FROM mac_vod WHERE vod_name LIKE '%国一%';
-DELETE FROM mac_vod WHERE vod_name LIKE '%國中生%';
-DELETE FROM mac_vod WHERE vod_name LIKE '%國中學生%';
-DELETE FROM mac_vod WHERE vod_name LIKE '%國小%';
-DELETE FROM mac_vod WHERE vod_name LIKE '%國中%';
-DELETE FROM mac_vod WHERE vod_name LIKE '%国小%';
-DELETE FROM mac_vod WHERE vod_name LIKE '%国中%';
-DELETE FROM mac_vod WHERE vod_name LIKE '%動物%';
-DELETE FROM mac_vod WHERE vod_name LIKE '%动物%';
-DELETE FROM mac_vod WHERE vod_name LIKE '%初中生%';
-DELETE FROM mac_vod WHERE vod_name LIKE '%初三%';
-DELETE FROM mac_vod WHERE vod_name LIKE '%初二%';
-DELETE FROM mac_vod WHERE vod_name LIKE '%初一%';
-DELETE FROM mac_vod WHERE vod_name LIKE '%养狗%';
-DELETE FROM mac_vod WHERE vod_name LIKE '%兄弟姊妹%';
-DELETE FROM mac_vod WHERE vod_name LIKE '%兄弟姉妹%';
-DELETE FROM mac_vod WHERE vod_name LIKE '%兄妹%';
-DELETE FROM mac_vod WHERE vod_name LIKE '%亲子%';
-DELETE FROM mac_vod WHERE vod_name LIKE '%亂倫%';
-DELETE FROM mac_vod WHERE vod_name LIKE '%乱伦%';
-DELETE FROM mac_vod WHERE vod_name LIKE '%中学生%';
-DELETE FROM mac_vod WHERE vod_name LIKE '%中學3年生%';
-DELETE FROM mac_vod WHERE vod_name LIKE '%中學2年生%';
-DELETE FROM mac_vod WHERE vod_name LIKE '%中學1年生%';
-DELETE FROM mac_vod WHERE vod_name LIKE '%中学3年生%';
-DELETE FROM mac_vod WHERE vod_name LIKE '%中学2年生%';
-DELETE FROM mac_vod WHERE vod_name LIKE '%中学1年生%';
-DELETE FROM mac_vod WHERE vod_name LIKE '%18歳未満%';
-DELETE FROM mac_vod WHERE vod_name LIKE '%18歳以下%';
-DELETE FROM mac_vod WHERE vod_name LIKE '%18岁未満%';
-DELETE FROM mac_vod WHERE vod_name LIKE '%18岁以下%';
-DELETE FROM mac_vod WHERE vod_name LIKE '%16岁未満%';
-DELETE FROM mac_vod WHERE vod_name LIKE '%16岁以下%';
-DELETE FROM mac_vod WHERE vod_name LIKE '%小学生%';
-DELETE FROM mac_vod WHERE vod_name LIKE '%小女孩%';
-DELETE FROM mac_vod WHERE vod_name LIKE '%幼子%';
+DELETE FROM mac_vod
+WHERE INSTR(vod_name, '高中') > 0
+   OR INSTR(vod_name, '偷拍') > 0
+   OR INSTR(vod_name, '兽父') > 0
+   OR INSTR(vod_name, '父女') > 0
+   OR INSTR(vod_name, '乱伦') > 0
+   OR INSTR(vod_name, '禽兽父亲') > 0
+   OR INSTR(vod_name, '亲生女儿') > 0
+   OR INSTR(vod_name, '萝莉') > 0
+   OR INSTR(vod_name, '女儿') > 0
+   OR INSTR(vod_name, '爸爸') > 0
+   OR INSTR(vod_name, '小学生') > 0
+   OR INSTR(vod_name, '幼女') > 0
+   OR INSTR(vod_name, '喲喲') > 0
+   OR INSTR(vod_name, '幼幼') > 0
+   OR INSTR(vod_name, '未成年少女') > 0
+   OR INSTR(vod_name, '3岁') > 0
+   OR INSTR(vod_name, '4岁') > 0
+   OR INSTR(vod_name, '5岁') > 0
+   OR INSTR(vod_name, '6岁') > 0
+   OR INSTR(vod_name, '7岁') > 0
+   OR INSTR(vod_name, '8岁') > 0
+   OR INSTR(vod_name, '9岁') > 0
+   OR INSTR(vod_name, '10岁') > 0
+   OR INSTR(vod_name, '11岁') > 0
+   OR INSTR(vod_name, '12岁') > 0
+   OR INSTR(vod_name, '13岁') > 0
+   OR INSTR(vod_name, '14岁') > 0
+   OR INSTR(vod_name, '15岁') > 0
+   OR INSTR(vod_name, '16岁') > 0
+   OR INSTR(vod_name, '17岁') > 0
+   OR INSTR(vod_name, '三岁') > 0
+   OR INSTR(vod_name, '四岁') > 0
+   OR INSTR(vod_name, '五岁') > 0
+   OR INSTR(vod_name, '六岁') > 0
+   OR INSTR(vod_name, '七岁') > 0
+   OR INSTR(vod_name, '八岁') > 0
+   OR INSTR(vod_name, '九岁') > 0
+   OR INSTR(vod_name, '十岁') > 0
+   OR INSTR(vod_name, '十一岁') > 0
+   OR INSTR(vod_name, '十二岁') > 0
+   OR INSTR(vod_name, '十三岁') > 0
+   OR INSTR(vod_name, '十四岁') > 0
+   OR INSTR(vod_name, '十五岁') > 0
+   OR INSTR(vod_name, '十六岁') > 0
+   OR INSTR(vod_name, '幼儿') > 0
+   OR INSTR(vod_name, '幼童') > 0
+   OR INSTR(vod_name, '小女孩') > 0
+   OR INSTR(vod_name, '小學') > 0
+   OR INSTR(vod_name, '童颜') > 0
+   OR INSTR(vod_name, '童顏') > 0
+   OR INSTR(vod_name, '未成年') > 0
+   OR INSTR(vod_name, '未满18岁') > 0
+   OR INSTR(vod_name, '未滿18歲') > 0
+   OR INSTR(vod_name, '學童') > 0
+   OR INSTR(vod_name, '女童') > 0
+   OR INSTR(vod_name, '兒童') > 0
+   OR INSTR(vod_name, '儿童') > 0
+   OR INSTR(vod_name, '嫩女') > 0
+   OR INSTR(vod_name, '嫩妹') > 0
+   OR INSTR(vod_name, '嫩穴') > 0
+   OR INSTR(vod_name, '初開') > 0
+   OR INSTR(vod_name, '開苞') > 0
+   OR INSTR(vod_name, '小寶寶') > 0
+   OR INSTR(vod_name, '女娃') > 0
+   OR INSTR(vod_name, '女娃娃') > 0
+   OR INSTR(vod_name, 'ロリ') > 0
+   OR INSTR(vod_name, 'ロリコン') > 0
+   OR INSTR(vod_name, '低年齢') > 0
+   OR INSTR(vod_name, '女子小学生') > 0
+   OR INSTR(vod_name, '児童') > 0
+   OR INSTR(vod_name, '中学生') > 0
+   OR INSTR(vod_name, '赤ちゃん') > 0
+   OR INSTR(vod_name, '幼児') > 0
+   OR INSTR(vod_name, '女子児童') > 0
+   OR INSTR(vod_name, 'ロリータ') > 0
+   OR INSTR(vod_name, 'ロリ系') > 0
+   OR INSTR(vod_name, '児童ポルノ') > 0
+   OR INSTR(vod_name, 'loli') > 0
+   OR INSTR(vod_name, 'lolita') > 0
+   OR INSTR(vod_name, 'underage') > 0
+   OR INSTR(vod_name, 'under age') > 0
+   OR INSTR(vod_name, 'under18') > 0
+   OR INSTR(vod_name, 'under 18') > 0
+   OR INSTR(vod_name, 'young girl') > 0
+   OR INSTR(vod_name, 'young teen') > 0
+   OR INSTR(vod_name, 'teen girl') > 0
+   OR INSTR(vod_name, 'preteen') > 0
+   OR INSTR(vod_name, 'child model') > 0
+   OR INSTR(vod_name, 'child porn') > 0
+   OR INSTR(vod_name, 'child star') > 0
+   OR INSTR(vod_name, 'kid girl') > 0
+   OR INSTR(vod_name, 'baby girl') > 0
+   OR INSTR(vod_name, 'jailbait') > 0
+   OR INSTR(vod_name, 'elementary girl') > 0
+   OR INSTR(vod_name, 'junior girl') > 0
+   OR INSTR(vod_name, 'primary school girl') > 0
+   OR INSTR(vod_name, '3yo') > 0
+   OR INSTR(vod_name, '4yo') > 0
+   OR INSTR(vod_name, '5yo') > 0
+   OR INSTR(vod_name, '6yo') > 0
+   OR INSTR(vod_name, '7yo') > 0
+   OR INSTR(vod_name, '8yo') > 0
+   OR INSTR(vod_name, '9yo') > 0
+   OR INSTR(vod_name, '10yo') > 0
+   OR INSTR(vod_name, '11yo') > 0
+   OR INSTR(vod_name, '12yo') > 0
+   OR INSTR(vod_name, '13yo') > 0
+   OR INSTR(vod_name, '14yo') > 0
+   OR INSTR(vod_name, '15yo') > 0
+   OR INSTR(vod_name, '16yo') > 0
+   OR INSTR(vod_name, '17yo') > 0
+   OR INSTR(vod_name, '小學生') > 0
+   OR INSTR(vod_name, '國中生') > 0
+   OR INSTR(vod_name, '初中生') > 0
+   OR INSTR(vod_name, '初中生') > 0
+   OR INSTR(vod_name, '初一生') > 0
+   OR INSTR(vod_name, '初三生') > 0
+   OR INSTR(vod_name, '初二生') > 0
+   OR INSTR(vod_name, '中專') > 0
+   OR INSTR(vod_name, '技校') > 0
+   OR INSTR(vod_name, '高一生') > 0
+   OR INSTR(vod_name, '高二生') > 0
+   OR INSTR(vod_name, '高三生') > 0
+   OR INSTR(vod_name, '少年') > 0
+   OR INSTR(vod_name, '女孩') > 0
+   OR INSTR(vod_name, '国中生') > 0
+   OR INSTR(vod_name, '中专') > 0
+   OR INSTR(vod_name, '初中学') > 0
+   OR INSTR(vod_name, '禽兽') > 0;
+
+
+
+/* 影片分类 */
+
+-- 传媒
+UPDATE mac_vod SET type_id_1=200,type_id=203 WHERE (vod_name LIKE '%葫芦影业%')  ;
+UPDATE mac_vod SET type_id_1=200,type_id=203 WHERE (vod_name LIKE '%葫蘆%')   ;
+UPDATE mac_vod SET type_id_1=200,type_id=204 WHERE (vod_name LIKE '%猫爪%')   ;
+UPDATE mac_vod SET type_id_1=200,type_id=204 WHERE (vod_name LIKE '%貓爪%')   ;
+UPDATE mac_vod SET type_id_1=200,type_id=205 WHERE (vod_name LIKE '%天美%')   ;
+UPDATE mac_vod SET type_id_1=200,type_id=206 WHERE (vod_name LIKE '%果冻%')   ;
+UPDATE mac_vod SET type_id_1=200,type_id=206 WHERE (vod_name LIKE '%果凍%')   ;
+UPDATE mac_vod SET type_id_1=200,type_id=207 WHERE (vod_name LIKE '%91制片%') ;
+UPDATE mac_vod SET type_id_1=200,type_id=207 WHERE (vod_name LIKE '%91CM%') ;
+
+
+UPDATE mac_vod SET type_id_1=200,type_id=208 WHERE (vod_name LIKE '%蜜桃%')   ;
+UPDATE mac_vod SET type_id_1=200,type_id=209 WHERE (vod_name LIKE '%精东%')   ;
+UPDATE mac_vod SET type_id_1=200,type_id=209 WHERE (vod_name LIKE '%精東%')   ;
+UPDATE mac_vod SET type_id_1=200,type_id=210 WHERE (vod_name LIKE '%皇家%')   ;
+UPDATE mac_vod SET type_id_1=200,type_id=211 WHERE (vod_name LIKE '%SWAG%')   ;
+UPDATE mac_vod SET type_id_1=200,type_id=212 WHERE (vod_name LIKE '%JVID%')   ;
+UPDATE mac_vod SET type_id_1=200,type_id=213 WHERE (vod_name LIKE '%逼哩%')   ;
+UPDATE mac_vod SET type_id_1=200,type_id=214 WHERE (vod_name LIKE '%杏吧%')   ;
+UPDATE mac_vod SET type_id_1=200,type_id=215 WHERE (vod_name LIKE '%兔子%')   ;
+UPDATE mac_vod SET type_id_1=200,type_id=216 WHERE (vod_name LIKE '%PsychoPornTW%')   ;
+
+UPDATE mac_vod SET type_id_1=200,type_id=217 WHERE (vod_name LIKE '%MINI%')   ;
+UPDATE mac_vod SET type_id_1=200,type_id=218 WHERE (vod_name LIKE '%微啪%')   ;
+UPDATE mac_vod SET type_id_1=200,type_id=218 WHERE (vod_name LIKE '%陌丽%')   ;
+UPDATE mac_vod SET type_id_1=200,type_id=218 WHERE (vod_name LIKE '%陌麗%')   ;
+UPDATE mac_vod SET type_id_1=200,type_id=219 WHERE (vod_name LIKE '%大象%')   ;
+UPDATE mac_vod SET type_id_1=200,type_id=220 WHERE (vod_name LIKE '%乌鸦%')   ;
+UPDATE mac_vod SET type_id_1=200,type_id=220 WHERE (vod_name LIKE '%烏鴉%')   ;
+UPDATE mac_vod SET type_id_1=200,type_id=221 WHERE (vod_name LIKE '%乐播%')   ;
+UPDATE mac_vod SET type_id_1=200,type_id=221 WHERE (vod_name LIKE '%樂播%')   ;
+UPDATE mac_vod SET type_id_1=200,type_id=222 WHERE (vod_name LIKE '%糖心%')   ;
+UPDATE mac_vod SET type_id_1=200,type_id=223 WHERE (vod_name LIKE '%星空%')   ;
+UPDATE mac_vod SET type_id_1=200,type_id=224 WHERE (vod_name LIKE '%爱妃%')   ;
+UPDATE mac_vod SET type_id_1=200,type_id=224 WHERE (vod_name LIKE '%愛妃%')   ;
+UPDATE mac_vod SET type_id_1=200,type_id=225 WHERE (vod_name LIKE '%肉肉%')   ;
+UPDATE mac_vod SET type_id_1=200,type_id=226 WHERE (vod_name LIKE '%鲸鱼%')   ;
+UPDATE mac_vod SET type_id_1=200,type_id=226 WHERE (vod_name LIKE '%鯨魚%')   ;
+UPDATE mac_vod SET type_id_1=200,type_id=227 WHERE (vod_name LIKE '%91传媒%')   ;
+UPDATE mac_vod SET type_id_1=200,type_id=227 WHERE (vod_name LIKE '%91傳媒%')   ;
+UPDATE mac_vod SET type_id_1=200,type_id=228 WHERE (vod_name LIKE '%扣扣%')   ;
+UPDATE mac_vod SET type_id_1=200,type_id=229 WHERE (vod_name LIKE '%开心鬼%')   ;
+UPDATE mac_vod SET type_id_1=200,type_id=229 WHERE (vod_name LIKE '%開心鬼%')   ;
+UPDATE mac_vod SET type_id_1=200,type_id=230 WHERE (vod_name LIKE '%渡边%')   ;
+UPDATE mac_vod SET type_id_1=200,type_id=230 WHERE (vod_name LIKE '%渡邊%')   ;
+UPDATE mac_vod SET type_id_1=200,type_id=231 WHERE (vod_name LIKE '%换妻%')   ;
+UPDATE mac_vod SET type_id_1=200,type_id=235 WHERE (vod_name LIKE '%桃视频%') ;
+UPDATE mac_vod SET type_id_1=200,type_id=232 WHERE (vod_name LIKE '%涩会%')   ;
+UPDATE mac_vod SET type_id_1=200,type_id=232 WHERE (vod_name LIKE '%澀會%')   ;
+UPDATE mac_vod SET type_id_1=200,type_id=233 WHERE (vod_name LIKE '%胖子%')   ;
+UPDATE mac_vod SET type_id_1=200,type_id=234 WHERE (vod_name LIKE '%SA国际%')   ;
+UPDATE mac_vod SET type_id_1=200,type_id=234 WHERE (vod_name LIKE '%SA國際%')   ;
+UPDATE mac_vod SET type_id_1=200,type_id=202 WHERE (vod_name LIKE '%麻豆合集%' OR vod_name LIKE '%麻豆传媒%' OR vod_name LIKE '%麻豆%' OR vod_name LIKE '%传媒映画%' OR vod_name LIKE '%麻豆原创%');
+
+
+
+-- 探花
+UPDATE mac_vod SET type_id_1=500,type_id=501 WHERE (vod_name LIKE '%91沈先生%')  ;
+UPDATE mac_vod SET type_id_1=500,type_id=501 WHERE (vod_name LIKE '%91沈先森%')  ;
+UPDATE mac_vod SET type_id_1=500,type_id=501 WHERE (vod_name LIKE '%沈先生%')  ;
+UPDATE mac_vod SET type_id_1=500,type_id=503 WHERE (vod_name LIKE '%千人斩%')  ;
+UPDATE mac_vod SET type_id_1=500,type_id=503 WHERE (vod_name LIKE '%千人斬%')  ;
+UPDATE mac_vod SET type_id_1=500,type_id=503 WHERE (vod_name LIKE '%千人展%')  ;
+UPDATE mac_vod SET type_id_1=500,type_id=502 WHERE (vod_name LIKE '%文轩%')  ;
+UPDATE mac_vod SET type_id_1=500,type_id=502 WHERE (vod_name LIKE '%文軒%')  ;
+UPDATE mac_vod SET type_id_1=500,type_id=504 WHERE (vod_name LIKE '%太子%')  ;
+UPDATE mac_vod SET type_id_1=500,type_id=505 WHERE (vod_name LIKE '%屌哥全国%')  ;
+UPDATE mac_vod SET type_id_1=500,type_id=505 WHERE (vod_name LIKE '%屌哥全國%')  ;
+UPDATE mac_vod SET type_id_1=500,type_id=506 WHERE (vod_name LIKE '%鸭哥%')  ;
+UPDATE mac_vod SET type_id_1=500,type_id=506 WHERE (vod_name LIKE '%鴨哥%')  ;
+UPDATE mac_vod SET type_id_1=500,type_id=507 WHERE (vod_name LIKE '%9总全国%')  ;
+UPDATE mac_vod SET type_id_1=500,type_id=507 WHERE (vod_name LIKE '%9總全國%')  ;
+UPDATE mac_vod SET type_id_1=500,type_id=508 WHERE (vod_name LIKE '%小天探花%')  ;
+UPDATE mac_vod SET type_id_1=500,type_id=509 WHERE (vod_name LIKE '%李寻欢%')  ;
+UPDATE mac_vod SET type_id_1=500,type_id=509 WHERE (vod_name LIKE '%李尋歡%')  ;
+UPDATE mac_vod SET type_id_1=500,type_id=510 WHERE (vod_name LIKE '%小陈头星选%')  ;
+UPDATE mac_vod SET type_id_1=500,type_id=510 WHERE (vod_name LIKE '%小陳頭星選%')  ;
+UPDATE mac_vod SET type_id_1=500,type_id=512 WHERE (vod_name LIKE '%主播探花%')  ;
+UPDATE mac_vod SET type_id_1=500,type_id=513 WHERE (vod_name LIKE '%酒店%')  ;
+UPDATE mac_vod SET type_id_1=500,type_id=514 WHERE (vod_name LIKE '%小宝寻花%')  ;
+UPDATE mac_vod SET type_id_1=500,type_id=514 WHERE (vod_name LIKE '%小宝寻花%')  ;
+UPDATE mac_vod SET type_id_1=500,type_id=515 WHERE (vod_name LIKE '%午夜寻花%')  ;
+UPDATE mac_vod SET type_id_1=500,type_id=516 WHERE (vod_name LIKE '%91大神%')    ;
+UPDATE mac_vod SET type_id_1=500,type_id=516 WHERE vod_name  LIKE '%91%猫先生%'  ;
+UPDATE mac_vod SET type_id_1=500,type_id=511 WHERE (vod_name LIKE '%主播探花%')  ;
+
+
 
 
 -- 番号
@@ -181,4 +333,12 @@ UPDATE mac_vod SET type_id_1=400,type_id=403 WHERE (vod_name LIKE '%三上悠亚
 UPDATE mac_vod SET type_id_1=400,type_id=439 WHERE (vod_name LIKE '%美之嶋惠理%' OR vod_name LIKE '%美之嶋惠理%' OR vod_name LIKE '%美ノ嶋めぐり%')  ;
 UPDATE mac_vod SET type_id_1=400,type_id=402 WHERE (vod_name LIKE '%波多野結衣%')  ;
 
+
+
+/* 刪除表格中無用的空洞資料 */
+optimize table mac_vod   ;
+
+
 EOF
+
+

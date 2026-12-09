@@ -8,6 +8,7 @@ namespace app\common\util;
  *   1. check($mid, $v)：可疑特徵檢查（特徵和根目錄 db-clean.sh 相同），命中就整筆不入庫
  *   2. clean($mid, $v, $report)：每個欄位依類型清理，$report 回傳「過濾 / 取代了什麼」
  *        禁止欄位   採集源不能設定（模板、跳轉、密碼、點數、鎖定…），直接移除
+ *        丟棄欄位   本站自己維護的時間戳，靜默移除、不列入報告
  *        網址       只接受 http:// https:// // mac://，否則清空
  *        播放網址   「名稱$網址#名稱$網址$$$…」逐集檢查，網址不合格的那一集移除（保留 $$$ 分組數）
  *        HTML       只保留允許的標籤與屬性（簡介 / 劇情 / 文章內文）
@@ -32,7 +33,9 @@ class CollectFilter
             'deny'  => ['group_id', 'vod_tpl', 'vod_tpl_play', 'vod_tpl_down', 'vod_jumpurl', 'vod_copyright',
                         'vod_lock', 'vod_level', 'vod_color', 'vod_points', 'vod_points_play', 'vod_points_down', 'vod_trysee',
                         'vod_pwd', 'vod_pwd_url', 'vod_pwd_play', 'vod_pwd_play_url', 'vod_pwd_down', 'vod_pwd_down_url',
-                        'vod_rel_vod', 'vod_rel_art', 'vod_time_hits', 'vod_time_make', 'vod_plot'],
+                        'vod_rel_vod', 'vod_rel_art', 'vod_plot'],
+            // 本站自己維護的時間戳（點擊數統計、靜態頁生成）：蘋果CMS 採集源每筆都會帶，不是攻擊，移除但不列入報告（q25）
+            'drop'  => ['vod_time_hits', 'vod_time_make'],
             'url'   => ['vod_pic', 'vod_pic_thumb', 'vod_pic_slide', 'vod_reurl'],
             'list'  => ['vod_play_url', 'vod_down_url', 'vod_pic_screenshot'],
             'html'  => ['vod_content', 'vod_plot_detail'],
@@ -41,7 +44,8 @@ class CollectFilter
             'check' => ['art_pic', 'art_pic_thumb', 'art_pic_slide', 'art_pic_screenshot'],
             'deny'  => ['group_id', 'art_tpl', 'art_jumpurl', 'art_lock', 'art_level', 'art_color',
                         'art_points', 'art_points_detail', 'art_pwd', 'art_pwd_url',
-                        'art_rel_art', 'art_rel_vod', 'art_time_hits', 'art_time_make'],
+                        'art_rel_art', 'art_rel_vod'],
+            'drop'  => ['art_time_hits', 'art_time_make'],
             'url'   => ['art_pic', 'art_pic_thumb', 'art_pic_slide'],
             'list'  => ['art_pic_screenshot'],
             'html'  => ['art_content'],
@@ -93,6 +97,10 @@ class CollectFilter
         $report = [];
         $rule = self::RULES[$mid];
         foreach ($v as $field => $value) {
+            if (in_array($field, $rule['drop'], true)) {
+                unset($v[$field]);
+                continue;
+            }
             if (in_array($field, $rule['deny'], true)) {
                 if (!self::isEmpty($value)) {
                     $report[$field][] = '採集源不能設定此欄位，已移除（原值：' . self::preview($value) . '）';

@@ -26,6 +26,21 @@ Cloudflare 的 SSL/TLS 模式要和 VPS 配合，不然會無限轉址或 502：
 
 Cloudflare 的 IP 範圍很少改；要更新時看 https://www.cloudflare.com/ips-v4 和 ips-v6，改 `set_real_ip_from` 那幾行。
 
+## 後台網域 orangeh.aiaaaiii.xyz
+
+`ohohoh.orangeh.top` 經 gcdn CDN，nginx 拿不到真實 IP，後台白名單會一律 403，所以後台另用這個網域（DNS 開 Cloudflare 代理，不經 gcdn）。
+
+```bash
+sudo cp orangeh.aiaaaiii.xyz.conf /etc/nginx/conf.d/
+sudo nginx -t && sudo systemctl reload nginx
+sh test-nginx.sh orangeh.aiaaaiii.xyz     # 第 4 項會顯示 Cloudflare 代理
+```
+
+- 打 `https://orangeh.aiaaaiii.xyz/` 會轉到 `/hwyayl.php`；其他路徑照常轉給網站。
+- 白名單看到的是 Cloudflare 帶的真實 IP，你的 IP 要在 `hwyayl.php` 寫死的清單或 ENV_APP 的 `PHP_ADMIN_ALLOWED_IPS` 裡。
+- aiaaaiii.xyz 在 Cloudflare 是獨立的網域，SSL 模式要另外設，規則同上面「Cloudflare 代理」的表格。要用 Full (strict) 就 `sudo certbot --nginx -d orangeh.aiaaaiii.xyz`。
+- 這個網域不能 CNAME 到 gcdn 或其他 CDN，不然又會拿不到真實 IP。
+
 ## HTTPS
 
 ```bash

@@ -40,11 +40,19 @@ c=$(code -H "Host: ${domain}" "http://127.0.0.1${path}")
 if [ "$c" = "200" ]; then ok "回 200"; else ng "回 ${c}"; info "檢查：設定檔有沒有放進 /etc/nginx/conf.d/、sudo systemctl reload nginx"; fi
 
 echo "== 4. DNS ${domain}"
-ip=$(getent ahostsv4 "$domain" 2>/dev/null | awk 'NR==1{print $1}')
+# getent ahostsv4 第一行是「IP STREAM 正式名稱」，網域有 CNAME 時正式名稱就是 CNAME 指向的主機
+# 使用者會用 sh（dash）執行，不能用 bash 的 <(...)
+first=$(getent ahostsv4 "$domain" 2>/dev/null | head -n 1)
+ip=$(printf '%s\n' "$first" | awk '{print $1}')
+cname=$(printf '%s\n' "$first" | awk '{print $3}')
 if [ "$ip" = "$expect_ip" ]; then
   ok "解析到 ${ip}"
 elif [ -n "$ip" ] && curl -sI -m 10 "http://${domain}/" | grep -qi '^cf-ray:'; then
   ok "解析到 ${ip}（Cloudflare 代理，nginx 會用 CF-Connecting-IP 取得真實 IP）"
+elif [ -n "$cname" ] && [ "$cname" != "$domain" ]; then
+  # 經其他 CDN 時網站能用，但 nginx 沒信任該 CDN 的話，後台白名單看到的是 CDN 節點 IP，會 403
+  ok "解析到 ${ip}（CNAME ${cname}，經 CDN）"
+  info "注意：nginx 要信任這個 CDN 的回源 IP 並讀它帶的真實 IP header，後台白名單才會正常"
 else
   ng "解析到 '${ip:-無}'，應該是 ${expect_ip}"; info "DNS 剛改要等幾分鐘生效"
 fi

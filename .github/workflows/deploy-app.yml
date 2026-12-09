@@ -84,6 +84,7 @@ jobs:
       #   source/  每次部署整個換掉（git archive 的內容）
       #   db/      資料庫備份 SQL，手動放、部署不動；source/deploy/db 是指向它的連結
       #   data/upload/  後台上傳的檔案，掛進容器，部署只補 repo 新增的檔案（q22）
+      #   data/extra/、data/player/、data/files/  KEEP_ADMIN_CONFIG=true 時後台改的設定檔，同樣只補 repo 新增的檔案
       - name: Upload source and .env
         env:
           ENV_APP: ${{ secrets.ENV_APP }}
@@ -160,8 +161,69 @@ jobs:
           mkdir -p "$upload_dir"
           docker run --rm --user root --entrypoint sh -v "$upload_dir:/dst" orangeh-web \
             -c 'cp -Rn /var/www/html/upload/. /dst/ && chown -R www-data:www-data /dst'
+          volumes=$(printf '      - "%s:/var/www/html/upload"\n' "$upload_dir")
+
+          # 後台改的設定檔以哪邊為主，ENV_APP 的 KEEP_ADMIN_CONFIG，預設 false
+          # 保留的項目（data/ 底下 → 容器裡；後台都用 file_put_contents / fopen wb 原地覆寫，單檔掛載不會斷）：
+          #   extra/                 → application/extra/      系統設定、採集綁定、定时任务、播放器清單…
+          #   player/                → static/player/          「视频 → 播放器」各線路的程式碼
+          #   files/playerconfig.js  → static/js/playerconfig.js  播放器参数（後台頁面也讀這個檔）
+          #   files/route.php        → application/route.php   URL 地址设置
+          #   files/tj.js            → static/js/tj.js         統計代碼（q26）
+          # 1. false：不掛載，用映像裡的 repo 版本（q21 原本的做法）；data/ 底下有舊資料也不刪，切回 true 時會沿用它
+          # 2. true：掛上面的項目，和 upload 一樣用 cp -n 只補 repo 新增的檔案，已存在的（後台改過的）不覆蓋
+          # 3. 某個項目第一次啟用（目錄是空的、單檔不存在）：先從目前的容器抄出來，以上次部署後在後台改過的為主；
+          #    沒有舊容器（第一次部署）或舊容器裡沒有這個檔才用 repo 版本。要在 docker compose up 之前做，之後舊容器就被換掉了
+          data_dir="$(cd ../.. && pwd)/data"
+          case "$(env_value KEEP_ADMIN_CONFIG)" in
+            true|TRUE|True|1|yes)
+              mkdir -p "$data_dir/extra" "$data_dir/player" "$data_dir/files"
+              has_old=""
+              docker container inspect orangeh_web >/dev/null 2>&1 && has_old=1
+              for item in \
+                extra:application/extra \
+                player:static/player \
+                files/playerconfig.js:static/js/playerconfig.js \
+                files/route.php:application/route.php \
+                files/tj.js:static/js/tj.js
+              do
+                rel=${item%%:*}
+                dst=/var/www/html/${item#*:}
+                src="$data_dir/$rel"
+                if [ -d "$src" ]; then
+                  first=$([ -z "$(ls -A "$src")" ] && echo 1 || true)
+                  from="orangeh_web:$dst/."
+                  to="$src/"
+                else
+                  first=$([ ! -e "$src" ] && echo 1 || true)
+                  from="orangeh_web:$dst"
+                  to="$src"
+                fi
+                if [ -n "$first" ] && [ -n "$has_old" ]; then
+                  if docker cp "$from" "$to"; then
+                    echo "== KEEP_ADMIN_CONFIG=true 第一次啟用 ${rel}：從目前的 orangeh_web 容器抄出"
+                  else
+                    echo "::warning::舊容器沒有 ${dst}，${rel} 改用 repo 版本"
+                  fi
+                fi
+                volumes="${volumes}"$'\n'"$(printf '      - "%s:%s"' "$src" "$dst")"
+              done
+              # 補 repo 新增的檔案（cp -n 不覆蓋），單檔不存在時也從這裡補；用 root 才能 chown 給 www-data
+              docker run --rm --user root --entrypoint sh -v "$data_dir:/data" orangeh-web -c '
+                cd /var/www/html \
+                && cp -Rn application/extra/. /data/extra/ \
+                && cp -Rn static/player/. /data/player/ \
+                && cp -n static/js/playerconfig.js application/route.php static/js/tj.js /data/files/ \
+                && chown -R www-data:www-data /data/extra /data/player /data/files'
+              echo "== KEEP_ADMIN_CONFIG=true：後台設定用 ${data_dir} 的 extra/、player/、files/，repo 改過的這些檔案不會更新"
+              ;;
+            *)
+              echo "== KEEP_ADMIN_CONFIG=false：後台設定還原成 repo 版本"
+              ;;
+          esac
+
           # docker compose 會自動讀同目錄的 docker-compose.override.yml；只在 VPS 產生，本機 Docker 不受影響
-          printf 'services:\n  web:\n    volumes:\n      - "%s:/var/www/html/upload"\n' "$upload_dir" > docker-compose.override.yml
+          printf 'services:\n  web:\n    volumes:\n%s\n' "$volumes" > docker-compose.override.yml
 
           echo "== starting orangeh"
           # depends_on 等 mysql healthy 才啟動 web，第一次匯入時這一步會等很久

@@ -15,7 +15,9 @@ RUN set -eux; \
     sed -ri 's#https?://(deb|security)\.debian\.org#http://archive.debian.org#g' /etc/apt/sources.list; \
     apt-get -o Acquire::Check-Valid-Until=false update; \
     apt-get install -y --no-install-recommends \
-        libpng-dev libjpeg-dev libfreetype6-dev libzip-dev tzdata; \
+        libpng-dev libjpeg-dev libfreetype6-dev libzip-dev tzdata \
+        # 排程（SCHEDULER_ENABLED）：cron 執行 deploy/sh 的腳本，vod_type_del.sh 要 mysql 客戶端
+        cron default-mysql-client; \
     # gd：後台驗證碼、縮圖；zip：後台線上升級；mysqli/pdo_mysql：資料庫
     docker-php-ext-configure gd --with-freetype --with-jpeg; \
     docker-php-ext-install -j"$(nproc)" gd mysqli pdo_mysql bcmath exif zip; \
@@ -92,6 +94,14 @@ COPY <<"EOF" /etc/apache2/sites-available/000-default.conf
 </VirtualHost>
 EOF
 
+# 容器啟動：先跑排程設定 deploy/sh/cron.sh（SCHEDULER_ENABLED 的判斷、排程時間都在裡面），再啟動 Apache
+# 排程設定寫錯也不能讓網站起不來，所以失敗只印警告
+COPY --chmod=755 <<"EOF" /usr/local/bin/orangeh-start
+#!/bin/bash
+/usr/local/lib/orangeh-sh/cron.sh || echo "排程啟動失敗，請檢查 deploy/sh/cron.sh" >&2
+exec apache2-foreground "$@"
+EOF
+
 WORKDIR /var/www/html
 COPY --chown=www-data:www-data . /var/www/html/
 
@@ -101,9 +111,14 @@ RUN set -eux; \
     # 清掉 repo 裡留下的模板編譯檔與快取
     mkdir -p runtime/cache runtime/temp runtime/log; \
     find runtime -mindepth 2 -delete; \
+    # 排程腳本移出網站目錄（不然 /deploy/sh/*.sh 可以直接下載）；deploy/ 只有它會進映像檔（Dockerfile.dockerignore）
+    mv deploy/sh /usr/local/lib/orangeh-sh; \
+    rm -rf deploy; \
+    chown -R root:root /usr/local/lib/orangeh-sh; \
+    chmod 755 /usr/local/lib/orangeh-sh/*.sh; \
     chown -R www-data:www-data /var/www/html
 
 EXPOSE 80
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
     CMD curl -fsS -o /dev/null http://127.0.0.1/robots.txt || exit 1
-CMD ["apache2-foreground"]
+CMD ["orangeh-start"]

@@ -4,8 +4,9 @@
 .vscode
 **/.DS_Store
 .env
-# deploy/ 整個不進映像檔（裡面有 1.3GB 的 db/db_mysql_data.sql）
-deploy
+# deploy/ 不進映像檔（裡面有 1.3GB 的 db/db_mysql_data.sql），只留排程腳本 deploy/sh（Dockerfile 會移出網站目錄）
+deploy/*
+!deploy/sh
 sh_work
 说明文档
 runtime/cache/*

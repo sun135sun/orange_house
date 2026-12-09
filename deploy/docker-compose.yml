@@ -24,6 +24,8 @@ services:
       PHP_CACHE_PORT: 6379
       PHP_APP_DEBUG: "${PHP_APP_DEBUG:-false}"
       PHP_ADMIN_ALLOWED_IPS: ${PHP_ADMIN_ALLOWED_IPS:-172.30.82.1}
+      # true 時容器啟動會開 cron 跑 deploy/sh 的採集、刪除敏感字（deploy/Dockerfile 的 orangeh-start、/etc/cron.d/orangeh）
+      SCHEDULER_ENABLED: "${SCHEDULER_ENABLED:-false}"
       # Apache mod_remoteip 只信任閘道帶的 X-Real-IP（deploy/Dockerfile），要和下面 networks 的 gateway 一致
       APACHE_TRUSTED_PROXY: ${DOCKER_GATEWAY:-172.30.82.1}
     ports:

@@ -1,5 +1,5 @@
 #!/bin/bash
-dbname=18av_xfl 
+dbname=orangeh 
 
 mysql ${dbname} <<EOF
 
