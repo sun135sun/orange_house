@@ -172,7 +172,7 @@ h3.title, h3.title .iconfont,
 .stui-gbook__item .cont, .stui-gbook__item .cont:before{ background-color: var(--oh-panel); border-color: var(--oh-panel);}
 
 /* 返回頂部（footer.html 的 #backToTop，原本藍色；它的 <style> 在主題之後載入，所以要 !important） */
-#backToTop{ background: linear-gradient(135deg, var(--oh-orange-light), var(--oh-orange-deep)) !important; color: #fff !important; border: 2px solid rgba(255,255,255,.85) !important; font-weight: 700; font-size: 22px !important; box-shadow: 0 4px 14px rgba(240,122,34,.45) !important;}
+#backToTop{ background: linear-gradient(135deg, var(--oh-orange-light), var(--oh-orange-deep)) !important; color: #fff !important; border: 2px solid rgba(255,255,255,.85) !important; font-weight: 700; font-size: 22px !important; line-height: 1; box-shadow: 0 4px 14px rgba(240,122,34,.45) !important;}
 #backToTop:hover{ background: #fff !important; color: var(--oh-orange-deep) !important; border-color: var(--oh-orange) !important; box-shadow: 0 6px 18px rgba(240,122,34,.55) !important;}
 
 /* 熱門頁「载入更多影片」（hot/index.html，原本紅色） */
