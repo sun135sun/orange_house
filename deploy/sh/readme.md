@@ -23,6 +23,7 @@ web 容器裡的 cron 執行；ENV_APP（本機是 `deploy/.env`）的 `SCHEDULE
 | `get_res34.sh` | 執行後台定时任务 ask、naix（採集） | 每 12 小時：6、18 點 |
 | `vod_type_del.sh` | 刪除名稱含敏感字的影片、依名稱重新分類、optimize mac_vod | 每天 3 點 |
 | `backup_db.sh` | 資料庫備份成 .sql.gz，最多留 3 份（份數改 `keep=3`） | 每天 4 點 |
+| `reset_link.sh` | 暗链點擊數重置（`api.php/link/reset_pc`、`reset`，剩餘點擊數還原成上限）；取代舊的 `sh_work/reset_url.sh` | 每 12 小時：0、12 點 |
 | `get_res.sh` | 全部採集一次，沒有排程，要手動跑時用 | 不排程 |
 | `hello.sh` | 測試排程用，印出 hello world（測完可以刪掉，`cron.sh` 那行也要刪） | 每天 20:40 |
 

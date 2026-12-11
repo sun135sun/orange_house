@@ -16,6 +16,7 @@ SCHEDULE='
 0 6,18   * * *   get_res34.sh
 0 3      * * *   vod_type_del.sh
 0 4      * * *   backup_db.sh
+0 0,12   * * *   reset_link.sh
 43 20    * * *   hello.sh
 '
 # ================= 以下不用改 =================
