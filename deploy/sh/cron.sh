@@ -12,12 +12,13 @@
 # 改完 push 到 dev，部署重建容器後生效；ENV_APP 的 SCHEDULER_ENABLED=true 才會執行
 # 執行紀錄在 VPS 的 ~/php/orange_house/cron_log/（一天一支腳本一個檔）
 SCHEDULE='
-0 0,8,16 * * *   get_res12.sh
-0 6,18   * * *   get_res34.sh
-0 3      * * *   vod_type_del.sh
-0 4      * * *   backup_db.sh
+0 1      * * *   get_res.sh
+0 9,16 * * *   get_res12.sh
+0 7,13,21   * * *   get_res34.sh
+0 4      * * *   vod_type_del.sh
+0 5      * * *   backup_db.sh
 0 0,12   * * *   reset_link.sh
-43 20    * * *   hello.sh
+35 0    * * *   hello.sh
 '
 # ================= 以下不用改 =================
 
