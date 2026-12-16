@@ -53,7 +53,7 @@ function check_ip(){
  * Enter description here ...
  */ 
 function getIP() {
-    // 2026-11-25 修補：只看真實連線 IP（X-Forwarded-For、Client-IP 由連線端自填，可以偽造）
+    // test cicd
     return isset($_SERVER["REMOTE_ADDR"]) ? $_SERVER["REMOTE_ADDR"] : '';
 }
 
