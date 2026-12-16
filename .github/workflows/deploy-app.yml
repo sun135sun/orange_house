@@ -135,6 +135,16 @@ jobs:
             127.0.0.1:*) ;;
             *) echo "::warning::ENV_APP 的 WEB_PORT 沒有綁 127.0.0.1，外面可以繞過 nginx 直接連網站（建議 WEB_PORT=127.0.0.1:9980）" ;;
           esac
+          # repo 是 public，docker-compose.yml 的預設密碼大家都看得到
+          # 只警告不擋：資料庫建好後改 ENV_APP 的密碼不會改到 MySQL 裡的帳號，要先在 MySQL 用 ALTER USER 改再更新 ENV_APP
+          for name in MYSQL_ROOT_PASSWORD MYSQL_PASSWORD; do
+            case "$(env_value "$name")" in
+              ''|'#@aqaq#ewqaA') echo "::warning::ENV_APP 沒設 ${name} 或用的是 repo 公開的預設密碼，請改成自己的" ;;
+            esac
+          done
+          case "$(env_value PHP_APP_DEBUG)" in
+            true|TRUE|True|1) echo "::warning::ENV_APP 的 PHP_APP_DEBUG 是開的，錯誤頁會顯示程式路徑和 SQL，正式環境請關掉" ;;
+          esac
 
           # mysql 映像只在資料 volume 是空的時候執行 initdb.d 的 SQL：
           # 1. volume 已存在：不需要 SQL，掛 /dev/null，免得 SQL 檔不在時 Docker 自動建出同名資料夾
@@ -153,7 +163,9 @@ jobs:
 
           old_image=$(docker image inspect -f '{{.Id}}' orangeh-web 2>/dev/null || true)
           echo "== building orangeh-web"
-          docker compose build web
+          # --pull：基底映像 php:7.4-apache-patched 重新發佈（同一個 tag）時才會用到新版，
+          # 不加的話 VPS 一直用第一次拉下來的快取；代價是 GHCR 連不上時部署會失敗
+          docker compose build --pull web
 
           # upload/ 改成掛 VPS 資料夾，重建容器才不會把後台上傳的檔案還原（q22）
           # 1. 用新映像裡的 repo 版 upload/ 補進去，cp -n 不覆蓋已存在的檔案；repo 刪掉的檔案不會跟著刪

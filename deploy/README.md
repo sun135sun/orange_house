@@ -7,7 +7,7 @@ deploy/
 ├── docker-compose.yml        服務定義；port、帳密、允許的 IP 都有預設值，不需要 .env 就能跑
 ├── .env.example              可覆蓋的參數與說明（進 git）
 ├── .env                      選用：要改預設值時才建立（不進 git，從 .env.example 複製）
-├── Dockerfile                PHP 7.4 + Apache 映像（php.ini、伪静态規則都寫在裡面）
+├── Dockerfile                PHP 7.4 + Apache 映像（php.ini、伪静态規則都寫在裡面；基底是修補版 ghcr.io/sun135sun/php:7.4-apache-patched）
 ├── Dockerfile.dockerignore   不放進映像檔的檔案
 ├── db/db_mysql_data.sql      資料庫備份（不進 git）
 └── smoke.sh                  冒煙測試
@@ -51,6 +51,16 @@ curl http://localhost:9980/api.php/link/fetch
 | 點任一部影片 | 詳情頁 → 播放頁，播放器能播 |
 | 搜尋 `SSIS` | 有結果 |
 | http://localhost:9980/hwyayl.php | 後台登入頁（帳密和正式站相同） |
+
+## 基底映像
+
+依建置機器的架構自動選（`deploy/Dockerfile` 最上面）：
+
+- amd64（VPS）：`ghcr.io/sun135sun/php:7.4-apache-patched`，自己編譯、修補 CVE-2026-109618、CVE-2026-109619（PHP2Shell）的版本，來源 https://github.com/sun135sun/php-7.4-apache-patched 。官方 `php:7.4-apache` 已不再更新。
+- arm64（Apple Silicon 本機）：官方 `php:7.4-apache`，沒有修補，只給本機測試。修補版只有 amd64，用 Rosetta 模擬時 dpkg 會偶發 Illegal instruction，建置失敗。
+- 建置卡在 apt（`Get: ... archive.debian.org`）很久：官方封存來源從台灣很不穩，指令前面加 `DEBIAN_MIRROR=https://mirror.nju.edu.cn/debian-archive` 再建置（2026-12-14 實測 apt 這步約 13 秒）。
+- 修補版重新發佈後，VPS 部署每次都會 --pull，自動用新版。
+- 確認 VPS 有修補：`docker compose exec web grep -c zend_new_array_singleton /usr/lib/apache2/modules/libphp7.so` 大於 0（`php -v` 修補前後都是 7.4.33，不能用來判斷）。
 
 ## 常用指令
 

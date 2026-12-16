@@ -415,7 +415,9 @@ class Vod extends Base {
             if(!empty($GLOBALS['config']['app']['search_vod_rule'])){
                 $role .= '|'.$GLOBALS['config']['app']['search_vod_rule'];
             }
-            $where[$role] = ['like', $wd . '%'];
+            // 比對名稱任何位置（原版蘋果CMS 的寫法）：接手時被改成只比對開頭（$wd . '%'），
+            // 熱搜詞「人妻」這類在名稱中間的詞全部搜不到；代價是不能用 vod_name 索引、要掃整張表
+            $where[$role] = ['like', '%' . $wd . '%'];
         }
         if(!empty($name)) {
             $where['vod_name'] = ['like',mac_like_arr($name),'OR'];

@@ -32,7 +32,7 @@ workflow：`.github/workflows/deploy-app.yml`
 
 1. 已加入 tailnet，Tailscale ACL 允許 `tag:ci` 連 SSH port。
 2. `AI_VPS` 的帳號可以執行 `docker`（在 `docker` 群組），有 `docker compose` v2 plugin。
-3. Dockerfile 用了 BuildKit 語法（`COPY <<EOF`），VPS 的 Docker 要能用 BuildKit 建置（有 buildx plugin）。
+3. Dockerfile 用了 BuildKit 語法（`COPY <<EOF`），VPS 的 Docker 要能用 BuildKit 建置（有 buildx plugin）。基底映像 `ghcr.io/sun135sun/php:7.4-apache-patched` 每次部署都會 `--pull`，GHCR 套件要是 public（VPS 沒有 docker login），改成 private 部署會失敗。
 4. **第一次部署前**，把資料庫備份放到 `~/php/orange_house/db/db_mysql_data.sql`（約 1.3GB，不在 git 裡）：
    ```bash
    ssh <vps> 'mkdir -p ~/php/orange_house/db'

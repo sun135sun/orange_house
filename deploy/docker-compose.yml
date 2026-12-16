@@ -4,13 +4,25 @@
 # 參數可用同目錄的 .env 覆蓋（cp .env.example .env），說明見 .env.example；沒有 .env 就用下面 ${變數:-預設值} 的預設值
 name: orangeh
 
+# Docker 預設的 json-file log 沒有上限，Apache access log 寫到 stdout，VPS 硬碟會被慢慢吃滿
+# 每個容器最多 5 個 10MB 的檔
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
 services:
   web:
     build:
       context: ..
       dockerfile: deploy/Dockerfile
+      args:
+        # apt 套件來源，沒設就用官方 archive.debian.org；本機建置慢時的用法見 deploy/README.md「基底映像」
+        DEBIAN_MIRROR: ${DEBIAN_MIRROR:-http://archive.debian.org}
     image: orangeh-web
     container_name: orangeh_web
+    logging: *logging
     environment:
       TZ: ${TZ:-Asia/Taipei}
       # ThinkPHP 讀 PHP_ 開頭的環境變數（application/database.php、common/behavior/Init.php）
@@ -42,6 +54,7 @@ services:
     # mysql 5.7 官方映像只有 amd64，Apple Silicon 需要模擬
     platform: linux/amd64
     container_name: orangeh_mysql
+    logging: *logging
     command:
       - --character-set-server=utf8mb4
       - --collation-server=utf8mb4_general_ci
@@ -76,6 +89,7 @@ services:
     # 後台「系统 → 缓存」設定是 redis
     image: redis:7.2-alpine
     container_name: orangeh_redis
+    logging: *logging
     command: ["redis-server", "--save", "", "--appendonly", "no"]
     restart: unless-stopped
 
