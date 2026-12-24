@@ -40,7 +40,7 @@
                                         <li>
                                             <span>按排序：</span>
                                         </li>
-                                        <li class="{if(empty($param.by) || $param.by == 'time')}active{/if}"><a href="{:mac_url('vod/show', ['id' => $obj.type_id ,'by' => 'time'])}">时间</a></li>
+                                        <li class="{if(empty($param.by) || $param.by == 'time_add')}active{/if}"><a href="{:mac_url('vod/show', ['id' => $obj.type_id ,'by' => 'time_add'])}">时间</a></li>
                                         <li class="{if($param.by == 'hits')}active{/if}"><a href="{:mac_url('vod/show', ['id' => $obj.type_id ,'by' => 'hits'])}">人气</a></li>
                                         <li class="{if($param.by == 'score')}active{/if}"><a href="{:mac_url('vod/show', ['id' => $obj.type_id ,'by' => 'score'])}">评分</a></li>
                                     </ul>
@@ -49,7 +49,7 @@
                             </div>
 
                             <ul class="stui-vodlist clearfix">
-                                {maccms:vod type="current" by="time" order="desc" num="12" paging="yes" pageurl="vod/type"}
+                                {maccms:vod type="current" by="time_add" order="desc" num="12" paging="yes" pageurl="vod/type"}
                                 {include file="module/vodlist"}
                                 {/maccms:vod}
                             </ul>
