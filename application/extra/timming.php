@@ -85,4 +85,15 @@ return array (
     'hours' => '00,01,02,03,04,05,06,07,08,09,10,11,12,13,14,15,16,17,18,19,20,21,22,23',
     'runtime' => 1754003051,
   ),
+  'vip' =>
+  array (
+    'id' => 'vip',
+    'status' => '1',
+    'name' => 'vip',
+    'des' => '精品98',
+    'file' => 'collect',
+    'param' => 'ac=cj&cjflag=08c1a66e231f5f4e9bfaeabb531bcc4d&cjurl=https%3A%2F%2Fjp98.vip%2Fapi.php%2Fprovide%2Fvod%2F%3Fac%3Dlist&h=24&t=&ids=&wd=&type=2&mid=1&opt=0&filter=0&filter_from=&param=',
+    'weeks' => '1,2,3,4,5,6,0',
+    'hours' => '00,01,02,03,04,05,06,07,08,09,10,11,12,13,14,15,16,17,18,19,20,21,22,23',
+  ),
 );
