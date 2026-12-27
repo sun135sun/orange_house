@@ -11,3 +11,4 @@ curl -k -sS --connect-timeout 10 -m 3600 "${rooturl}/api.php/timming/index.html?
 curl -k -sS --connect-timeout 10 -m 3600 "${rooturl}/api.php/timming/index.html?enforce=1&name=naix"
 curl -k -sS --connect-timeout 10 -m 3600 "${rooturl}/api.php/timming/index.html?enforce=1&name=yt"
 curl -k -sS --connect-timeout 10 -m 3600 "${rooturl}/api.php/timming/index.html?enforce=1&name=bf"
+curl -k -sS --connect-timeout 10 -m 3600 "${rooturl}/api.php/timming/index.html?enforce=1&name=xyezy"
