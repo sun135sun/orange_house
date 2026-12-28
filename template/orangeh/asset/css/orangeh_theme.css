@@ -116,6 +116,16 @@ h3.title, h3.title .iconfont,
 .stui-vodlist li:hover .stui-vodlist__detail{ border-color: var(--oh-orange);}
 .pic-tag{ background: linear-gradient(135deg, var(--oh-orange-light), var(--oh-orange-deep)); border-radius: 0 0 0 var(--oh-radius-sm); font-weight: 700;}
 .pic-text-top{ border-radius: 999px; padding: 1px 8px;}
+/* 手機一行 3 個、直式長版：只給每頁 12 部的列表用（分類、排序、搜尋） */
+@media (max-width: 767px){
+    /* 高度取畫面的 1/4，4 行剛好排滿一個畫面（12 個）；svh 是扣掉瀏覽器網址列的高度，舊瀏覽器不支援時用 vh */
+    /* 最小 130px：手機橫放時畫面很矮，避免卡片被壓扁 */
+    .oh-vodlist-3 li{ width: 33.333333%; height: 25vh; height: 25svh; min-height: 130px; padding: 3px;}
+    .oh-vodlist-3 .stui-vodlist__box{ display: flex; flex-direction: column; height: 100%;}
+    .oh-vodlist-3 .stui-vodlist__thumb{ flex: 1 1 auto; min-height: 0; padding-top: 0; border-radius: var(--oh-radius-sm) var(--oh-radius-sm) 0 0;}
+    .oh-vodlist-3 .stui-vodlist__detail{ flex: none; padding: 4px 5px; border-radius: 0 0 var(--oh-radius-sm) var(--oh-radius-sm);}
+    .oh-vodlist-3 .pic-text, .oh-vodlist-3 .pic-text-top{ max-width: 100%; padding: 1px 5px; font-size: 10px;}
+}
 
 /* ---------- 詳情 ---------- */
 .stui-content__detail{ background-color: var(--oh-panel); border: 1px solid var(--oh-line); border-radius: var(--oh-radius);}
@@ -157,6 +167,9 @@ h3.title, h3.title .iconfont,
 .stui-page__all a .iconfont{ color: var(--oh-line-strong);}
 .stui-page__all a:hover .iconfont{ color: var(--oh-orange);}
 .stui-page__item input, .stui-page__item .form-control{ background-color: #000; color: #fff; border: 1px solid var(--oh-line); border-radius: 999px;}
+/* 下拉載入的狀態列（asset/js/infinite_scroll.js） */
+.oh-infinite{ padding: 20px 0; text-align: center; color: var(--oh-text-muted);}
+.oh-infinite__retry{ padding: 8px 20px; background-color: var(--oh-panel); border: 1px solid var(--oh-orange); border-radius: 999px; color: var(--oh-orange-light);}
 
 /* ---------- 公告 / 其他 ---------- */
 .gonggao{ background-color: transparent;}

@@ -1,0 +1,4 @@
+{/* 下拉載入目前只開 AI短剧（517）；要開其他分類就在陣列裡加分類 ID，例如 517, 51 */}
+{if(in_array($obj.type_id, [517]))}
+<script type="text/javascript" src="{$maccms.path_tpl}asset/js/infinite_scroll.js?v=1"></script>
+{/if}
