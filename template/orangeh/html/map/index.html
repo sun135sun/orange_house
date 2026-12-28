@@ -38,7 +38,7 @@ document.addEventListener('DOMContentLoaded', function() {
     const shuffled = shuffleArray(allItems);
     // 隱藏多餘的項目，只顯示300個
     shuffled.forEach((item, index) => {
-        if (index >= 32) {
+        if (index >= 64) {
             item.style.display = 'none';
         }
     });
