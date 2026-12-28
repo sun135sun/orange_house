@@ -1,5 +1,5 @@
 /*
- * 分類頁下拉載入下一頁（由 module/infinite_scroll.html 載入，用在 vod/type、vod/show）
+ * 首頁、分類頁下拉載入下一頁（由 module/infinite_scroll.html 載入，用在 map/index、vod/type、vod/show）
  *
  * 觸發時機：列表底部的狀態列距離畫面不到 200px，並停留 2 秒
  * 1. 成功：抓「下一页」的整頁 HTML，取出影片接到列表後面，沒有下一頁就顯示「已经到底了」

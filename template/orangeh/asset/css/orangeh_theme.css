@@ -116,7 +116,7 @@ h3.title, h3.title .iconfont,
 .stui-vodlist li:hover .stui-vodlist__detail{ border-color: var(--oh-orange);}
 .pic-tag{ background: linear-gradient(135deg, var(--oh-orange-light), var(--oh-orange-deep)); border-radius: 0 0 0 var(--oh-radius-sm); font-weight: 700;}
 .pic-text-top{ border-radius: 999px; padding: 1px 8px;}
-/* 手機一行 3 個、直式長版：只給每頁 12 部的列表用（分類、排序、搜尋） */
+/* 手機一行 3 個、直式長版：只給每頁 12 部的列表用（首頁、分類、排序、搜尋） */
 @media (max-width: 767px){
     /* 高度取畫面的 1/4，4 行剛好排滿一個畫面（12 個）；svh 是扣掉瀏覽器網址列的高度，舊瀏覽器不支援時用 vh */
     /* 最小 130px：手機橫放時畫面很矮，避免卡片被壓扁 */
