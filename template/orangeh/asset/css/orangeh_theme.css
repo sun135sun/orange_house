@@ -169,7 +169,9 @@ h3.title, h3.title .iconfont,
 .stui-page__item input, .stui-page__item .form-control{ background-color: #000; color: #fff; border: 1px solid var(--oh-line); border-radius: 999px;}
 /* 下拉載入的狀態列（asset/js/infinite_scroll.js） */
 .oh-infinite{ padding: 20px 0; text-align: center; color: var(--oh-text-muted);}
-.oh-infinite__retry{ padding: 8px 20px; background-color: var(--oh-panel); border: 1px solid var(--oh-orange); border-radius: 999px; color: var(--oh-orange-light);}
+/* 按鈕顏色沿用下面的 .load-more-btn，這裡只補熱門頁寫在自己 <style> 裡的尺寸 */
+.oh-infinite .load-more-btn{ display: block; width: 200px; margin: 10px auto; padding: 12px 20px; border: 0; color: #fff; font-weight: 700; text-align: center; cursor: pointer;}
+.oh-infinite .load-more-btn:disabled{ opacity: .6; cursor: default;}
 
 /* ---------- 公告 / 其他 ---------- */
 .gonggao{ background-color: transparent;}

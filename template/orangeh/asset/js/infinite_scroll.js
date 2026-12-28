@@ -1,10 +1,12 @@
 /*
- * 分類頁下拉載入下一頁（由 module/infinite_scroll.html 決定哪些分類載入這支）
+ * 分類頁下拉載入下一頁（由 module/infinite_scroll.html 載入，用在 vod/type、vod/show）
  *
- * 觸發時機：列表底部的狀態列距離畫面不到 600px 時
+ * 觸發時機：列表底部的狀態列距離畫面不到 200px，並停留 2 秒
  * 1. 成功：抓「下一页」的整頁 HTML，取出影片接到列表後面，沒有下一頁就顯示「已经到底了」
- * 2. 失敗（斷線、逾時、回傳的頁面沒有影片）：停止自動載入，改成點擊重試，避免一直重打伺服器
- * 3. 跳過：瀏覽器不支援、列表是空的 → 什麼都不做，保留原本的分頁按鈕
+ * 2. 暫停：連續自動載入 5 頁後停下來，等使用者按「点击载入更多影片」才繼續
+ * 3. 失敗（斷線、逾時、回傳的頁面沒有影片）：停止自動載入，改成點擊重試，避免一直重打伺服器
+ * 4. 跳過：2 秒內滑走就不載入；瀏覽器不支援、列表是空的 → 什麼都不做，保留原本的分頁按鈕
+ * 按鈕一直放在列表底部（樣式、文字、延遲比照熱門頁 hot/index.html），不想等的人可以直接按
  * 副作用：隱藏原本的分頁按鈕；離開頁面時把已載入的列表存進 sessionStorage，按返回時還原
  */
 (function ($) {
@@ -16,10 +18,16 @@
     var STORE_KEY = 'oh_infinite:' + location.pathname + location.search;
     var STORE_TTL = 30 * 60 * 1000; // 30 分鐘：太久沒回來就重新看最新的第 1 頁
 
+    // 每載入一頁，資料庫就要重算總筆數再抓一次列表，頁數越後面越慢；用停頓和暫停限制一直往下滑的查詢量
+    var LOAD_DELAY = 2000; // 停留 2 秒才載入，和熱門頁一致；快速滑過不算
+    var PAUSE_EVERY = 5;   // 5 頁 = 60 部，手機約 5 個畫面
+
     var seen = {};
     var listHtml = '';
     var nextUrl = '';
     var loading = false;
+    var delayTimer = null;
+    var autoCount = 0; // 上次按按鈕（或進頁面）之後，已經載入的頁數
 
     function getItems(doc) {
         return $(doc).find('.stui-vodlist').first().children('li').get();
@@ -53,37 +61,56 @@
     var $status = $('<div class="oh-infinite" role="status"></div>');
     $paging.hide().after($status);
 
+    var BTN_TEXT = {
+        wait: '载入更多影片......',
+        loading: '载入中......',
+        pause: '点击载入更多影片',
+        error: '加载失败，点击重试'
+    };
+
     function setStatus(state) {
-        if (state === 'error') {
-            $status.html('<button type="button" class="oh-infinite__retry">加载失败，点击重试</button>');
-        } else {
-            $status.text(state === 'end' ? '已经到底了' : '加载中...');
+        if (state === 'end') {
+            $status.text('已经到底了');
+            return;
         }
+        if (!$status.children('.load-more-btn').length) {
+            $status.html('<button type="button" class="load-more-btn"></button>');
+        }
+        $status.children('.load-more-btn').text(BTN_TEXT[state]).prop('disabled', state === 'loading');
     }
 
     var observer = new IntersectionObserver(function (entries) {
-        if (entries[entries.length - 1].isIntersecting) load();
-    }, { rootMargin: '0px 0px 600px 0px' }); // 提早 600px（約手機一個畫面）載入，滑到底時通常已經接好
+        clearTimeout(delayTimer);
+        if (entries[entries.length - 1].isIntersecting) delayTimer = setTimeout(load, LOAD_DELAY);
+    }, { rootMargin: '0px 0px 200px 0px' }); // 只提早 200px：再大的話，電腦大螢幕一打開還沒滑就會先抓第 2 頁
+
+    function stopWatch() {
+        clearTimeout(delayTimer);
+        observer.unobserve($status[0]);
+    }
 
     // observer 只在「進入 / 離開」範圍時通知；接上新影片後狀態列可能還在範圍內，重新觀察才會再觸發
     function watch() {
-        observer.unobserve($status[0]);
-        if (nextUrl) {
-            setStatus('loading');
-            observer.observe($status[0]);
-        } else {
+        stopWatch();
+        if (!nextUrl) {
             setStatus('end');
+        } else if (autoCount >= PAUSE_EVERY) {
+            setStatus('pause');
+        } else {
+            setStatus('wait');
+            observer.observe($status[0]);
         }
     }
 
     function fail() {
         loading = false;
-        observer.unobserve($status[0]);
+        stopWatch();
         setStatus('error');
     }
 
     function load() {
         if (loading || !nextUrl) return;
+        stopWatch(); // 等待中直接按按鈕時，取消倒數，避免同一頁載入完又馬上多抓一頁
         loading = true;
         setStatus('loading');
 
@@ -104,6 +131,7 @@
             listHtml += html;
             nextUrl = getNextUrl(doc);
             loading = false;
+            autoCount++;
 
             // 參數和 stui_default.js 的 stui.images.lazyload 相同；只綁新的，避免舊影片重複綁定
             $new.find('.lazyload').lazyload({
@@ -117,7 +145,10 @@
         xhr.send();
     }
 
-    $status.on('click', '.oh-infinite__retry', load);
+    $status.on('click', '.load-more-btn', function () {
+        autoCount = 0;
+        load();
+    });
 
     /* ---------- 按返回時還原列表 ---------- */
     // PHP session 會送 Cache-Control: no-store，瀏覽器返回時多半會重新載入，
@@ -140,6 +171,7 @@
         seen = {};
         listHtml = saved.html;
         nextUrl = saved.next;
+        autoCount = saved.autoCount || 0; // 一起還原，否則按返回就能跳過暫停
         $list.html(listHtml);
         takeNewItems($list.children('li').get());
 
@@ -155,7 +187,8 @@
                 time: Date.now(),
                 top: window.pageYOffset,
                 html: listHtml,
-                next: nextUrl
+                next: nextUrl,
+                autoCount: autoCount
             }));
         } catch (e) {}
     });
