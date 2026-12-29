@@ -51,6 +51,7 @@ function check_ip(){
 /**
  * 獲得訪問的IP
  * Enter description here ...
+ * 
  */ 
 function getIP() {
     // test cicd
