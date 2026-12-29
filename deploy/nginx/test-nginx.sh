@@ -1,6 +1,6 @@
 #!/bin/bash
 # 在 VPS 上檢查 orangeh.top 的 nginx 反向代理，由內往外一層一層測，第一個失敗的就是要處理的地方
-# 用法：bash test-nginx.sh [網域]，預設 ohohoh.orangeh.top
+# 用法：bash test-nginx.sh [網域]，預設 mnimninminmi.orangeh.top
 #   1. 容器：127.0.0.1:9980 直接連 → 失敗代表容器沒起來或 WEB_PORT 不是 9980
 #   2. nginx 設定語法：nginx -t
 #   3. 本機經 nginx：連 127.0.0.1:80 帶 Host → 失敗代表 nginx 設定沒載入或 server_name 沒對到
@@ -9,10 +9,10 @@
 #   6. 經網域連 https → 還沒跑 certbot 時會失敗，屬正常
 set -u
 
-domain=${1:-ohohoh.orangeh.top}
+domain=${1:-mnimninminmi.orangeh.top}
 backend=127.0.0.1:9980
 expect_ip=208.98.53.36
-path=/ohohoh/
+path=/mnimninminmi/
 fails=0
 
 ok()   { printf '  \033[32mOK\033[0m   %s\n' "$1"; }

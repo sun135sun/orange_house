@@ -48,7 +48,7 @@ return array (
     array (
     ),
   ),
-   'ohohoh' => 
+   'mnimninminmi' => 
   array (
     0 => 'map/index',
     1 => 

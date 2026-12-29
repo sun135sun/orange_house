@@ -258,7 +258,7 @@ jobs:
             docker image rm "$old_image" >/dev/null 2>&1 || true
           fi
 
-          # /ohohoh/ 是影片首頁，會查資料庫和 Redis，比 healthcheck 的 robots.txt 更能確認網站可用
+          # /mnimninminmi/ 是影片首頁，會查資料庫和 Redis，比 healthcheck 的 robots.txt 更能確認網站可用
           for _ in $(seq 36); do
             sleep 5
             if [ "$(docker inspect -f '{{.State.Status}}' orangeh_web)" != "running" ]; then
@@ -266,13 +266,13 @@ jobs:
               docker compose logs --tail 100 web
               exit 1
             fi
-            code=$(docker exec orangeh_web curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1/ohohoh/ || true)
+            code=$(docker exec orangeh_web curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1/mnimninminmi/ || true)
             if [ "$code" = "200" ]; then
-              echo "== deploy completed (/ohohoh/ returned 200)"
+              echo "== deploy completed (/mnimninminmi/ returned 200)"
               exit 0
             fi
           done
-          echo "::error::/ohohoh/ did not return 200 within 3 minutes (last: $code), last 100 log lines:"
+          echo "::error::/mnimninminmi/ did not return 200 within 3 minutes (last: $code), last 100 log lines:"
           docker compose logs --tail 100 web
           exit 1
           REMOTE

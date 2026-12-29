@@ -2,7 +2,7 @@
 
 workflow：`.github/workflows/deploy-app.yml`
 
-流程：push 到 `dev`（或在 Actions 頁手動執行）→ 經 Tailscale 連到 VPS → SSH 上傳程式到 `/home/<SSH_USER>/php/orange_house/source/` → 把 `ENV_APP` 寫成 `source/deploy/.env` → 在 `source/deploy/` 建置映像、把 repo 的 `upload/` 補進 `data/upload/`、`docker compose up -d` → 確認 `/ohohoh/` 回 200。
+流程：push 到 `dev`（或在 Actions 頁手動執行）→ 經 Tailscale 連到 VPS → SSH 上傳程式到 `/home/<SSH_USER>/php/orange_house/source/` → 把 `ENV_APP` 寫成 `source/deploy/.env` → 在 `source/deploy/` 建置映像、把 repo 的 `upload/` 補進 `data/upload/`、`docker compose up -d` → 確認 `/mnimninminmi/` 回 200。
 
 只改 `说明文档/`、`sh_work/`、`*.md` 的 push 不會觸發部署。
 

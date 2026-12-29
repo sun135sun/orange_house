@@ -8,7 +8,7 @@ DNS：`*.orangeh.top` → A `208.98.53.36`；容器對外 port：`WEB_PORT=9980`
 sudo apt install -y nginx
 sudo cp orangeh.top.conf /etc/nginx/conf.d/orangeh.top.conf
 sudo nginx -t && sudo systemctl reload nginx
-bash test-nginx.sh                       # 預設測 ohohoh.orangeh.top
+bash test-nginx.sh                       # 預設測 mnimninminmi.orangeh.top
 ```
 
 部署後這兩個檔在 `~/php/orange_house/source/deploy/nginx/`。`source/` 每次部署都會被換掉，所以 nginx 用的設定要複製到 `/etc/nginx/`，不要用連結。
@@ -28,7 +28,7 @@ Cloudflare 的 IP 範圍很少改；要更新時看 https://www.cloudflare.com/i
 
 ## 後台網域 orangeh.aiaaaiii.xyz
 
-`ohohoh.orangeh.top` 經 gcdn CDN，nginx 拿不到真實 IP，後台白名單會一律 403，所以後台另用這個網域（DNS 開 Cloudflare 代理，不經 gcdn）。
+`mnimninminmi.orangeh.top` 經 gcdn CDN，nginx 拿不到真實 IP，後台白名單會一律 403，所以後台另用這個網域（DNS 開 Cloudflare 代理，不經 gcdn）。
 
 ```bash
 sudo cp orangeh.aiaaaiii.xyz.conf /etc/nginx/conf.d/
@@ -45,7 +45,7 @@ sh test-nginx.sh orangeh.aiaaaiii.xyz     # 第 4 項會顯示 Cloudflare 代理
 
 ```bash
 sudo apt install -y certbot python3-certbot-nginx
-sudo certbot --nginx -d ohohoh.orangeh.top     # 有其他子網域就多加 -d
+sudo certbot --nginx -d mnimninminmi.orangeh.top     # 有其他子網域就多加 -d
 bash test-nginx.sh                             # 第 6 項應該變成 OK
 ```
 

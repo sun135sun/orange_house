@@ -46,7 +46,7 @@ curl http://localhost:9980/api.php/link/fetch
 
 | 網址 | 預期 |
 |---|---|
-| http://localhost:9980/ohohoh/ | 首頁，有影片列表 |
+| http://localhost:9980/mnimninminmi/ | 首頁，有影片列表 |
 | http://localhost:9980/vodtype/200/ | 分類頁，翻頁正常 |
 | 點任一部影片 | 詳情頁 → 播放頁，播放器能播 |
 | 搜尋 `SSIS` | 有結果 |
